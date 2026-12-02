@@ -87,7 +87,7 @@ void operation(IntervalSet& st,set<ll>& ref,ll action,ll l,ll r){
   INTERVAL_EQ(st.contains(l,r),all);
   INTERVAL_EQ(st.intersects(l,r),any);
   if(action==0){
-    st.add(l,r);
+    st.insert(l,r);
     for(ll x=l;x<r;x++) ref.insert(x);
   }else if(action==1){
     INTERVAL_EQ(st.erase(l,r),any);
@@ -96,7 +96,7 @@ void operation(IntervalSet& st,set<ll>& ref,ll action,ll l,ll r){
     INTERVAL_EQ(st.remove(l,r),all);
     if(all) for(ll x=l;x<r;x++) ref.erase(x);
   }else if(action==3){
-    st.add(l);
+    st.insert(l);
     ref.insert(l);
   }else if(action==4){
     INTERVAL_EQ(st.erase(l),ref.erase(l)!=0);
@@ -114,7 +114,7 @@ int main(){
     IntervalSet base;
     set<ll> model;
     for(ll i=0;i<8;i++) if(mask>>i&1){
-      base.add(i-4);
+      base.insert(i-4);
       model.insert(i-4);
     }
     for(ll l=-4;l<=4;l++) for(ll r=l;r<=4;r++) for(ll op=0;op<3;op++){
@@ -149,8 +149,8 @@ int main(){
   constexpr ll lo=numeric_limits<ll>::min(),hi=numeric_limits<ll>::max();
   interval_set st;
   INTERVAL_CHECK(!st.lt(lo) && !st.gt(hi));
-  st.add(lo);
-  st.add(hi-1);
+  st.insert(lo);
+  st.insert(hi-1);
   INTERVAL_CHECK(st.size()==2 && st.interval_count()==2);
   INTERVAL_CHECK(st.min()==lo && st.max()==hi-1);
   INTERVAL_CHECK(st.mex(lo)==lo+1 && st.mex(hi-1)==hi);
@@ -159,9 +159,9 @@ int main(){
   INTERVAL_CHECK(!st.ge(hi) && !st.lt(lo) && !st.gt(hi));
   INTERVAL_CHECK(!st.erase(hi) && !st.contains(hi));
   bool threw=false;
-  try{ st.add(hi); }catch(const out_of_range&){ threw=true; }
+  try{ st.insert(hi); }catch(const out_of_range&){ threw=true; }
   INTERVAL_CHECK(threw && st.size()==2);
-  st.add(lo,hi);
+  st.insert(lo,hi);
   INTERVAL_CHECK(st.interval_count()==1 && st.contains(lo,hi));
   INTERVAL_CHECK(st.mex(lo)==hi && st.le(hi)==hi-1);
   threw=false;
@@ -180,7 +180,7 @@ int main(){
   auto copy=st;
   interval_set moved=std::move(st);
   INTERVAL_CHECK(st.empty() && st.size()==0 && moved.size()==2);
-  st.add(-1);
+  st.insert(-1);
   st=std::move(moved);
   INTERVAL_CHECK(moved.empty() && moved.size()==0 && st.size()==2);
   INTERVAL_CHECK(vector<P>(st.begin(),st.end())==vector<P>(copy.begin(),copy.end()));

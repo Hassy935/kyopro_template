@@ -51,8 +51,8 @@ public:
   }
 
   // [l,r) を追加する．重なる区間・隣接する区間を統合する．
-  void add(ll l,ll r){
-    assert(l<=r && "IntervalSet::add(): invalid range");
+  void insert(ll l,ll r){
+    assert(l<=r && "IntervalSet::insert(): invalid range");
     if(l==r) return;
     auto it=st.lower_bound({l,LO});
     if(it!=st.begin() && prev(it)->second>=l) --it;
@@ -65,9 +65,9 @@ public:
     insert_interval(l,r);
   }
 
-  void add(ll x){
-    if(x==HI) throw out_of_range("IntervalSet::add(): endpoint overflow");
-    add(x,x+1);
+  void insert(ll x){
+    if(x==HI) throw out_of_range("IntervalSet::insert(): endpoint overflow");
+    insert(x,x+1);
   }
 
   // [l,r) と交わる部分を削除する．1点以上削除した場合 true．

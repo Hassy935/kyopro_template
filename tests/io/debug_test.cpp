@@ -245,7 +245,7 @@ void views_and_structures(){
     const IndexedSet<int,greater<int>> st(vector{1,3,2});
     const IndexedMultiset<pair<int,int>> ms(vector{pair{1,2},pair{2,1},pair{1,2}});
     IntervalSet intervals;
-    intervals.add(numeric_limits<ll>::min(),numeric_limits<ll>::max());
+    intervals.insert(numeric_limits<ll>::min(),numeric_limits<ll>::max());
     debug(st);
     debug(ms);
     debug(as_const(intervals));
@@ -287,9 +287,9 @@ void interval_output(){
   expect_object("empty interval set",intervals,"[]","[]");
   check(intervals.empty(),"empty interval set state");
 
-  intervals.add(3,6);
+  intervals.insert(3,6);
   expect_object("single interval",intervals,"[[3, 6)]","[[3, 6)]");
-  intervals.add(-2,0);
+  intervals.insert(-2,0);
   const IntervalSet disjoint=intervals;
   const auto snapshot=vector(disjoint.begin(),disjoint.end());
   expect_object("disjoint intervals",disjoint,"[[-2, 0), [3, 6)]","[[-2, 0), [3, 6)]");
@@ -305,7 +305,7 @@ void interval_output(){
 
   intervals.clear();
   constexpr ll lo=numeric_limits<ll>::min(),hi=numeric_limits<ll>::max();
-  intervals.add(lo,hi);
+  intervals.insert(lo,hi);
   expect_object("wide interval set",intervals,
       "[[-9223372036854775808, 9223372036854775807)]",
       "[[-9223372036854775808, 9223372036854775807)]");
