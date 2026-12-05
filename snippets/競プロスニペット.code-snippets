@@ -132,17 +132,17 @@
   "mint9": {
     "prefix": "mint9",
     "body": [
-      "using mint = atcoder::modint998244353;"
+      "using mint = modint998244353;"
     ],
-    "description": "modint998244353 の別名"
+    "description": "自作 modint（法 998244353）"
   },
 
   "mint1": {
     "prefix": "mint1",
     "body": [
-      "using mint = atcoder::modint1000000007;"
+      "using mint = modint1000000007;"
     ],
-    "description": "modint1000000007 の別名"
+    "description": "自作 modint（法 1000000007）"
   },
 
   "mint0": {
@@ -150,7 +150,7 @@
     "body": [
       "using mint = modint;"
     ],
-    "description": "modint の別名"
+    "description": "自作 modint（動的な法）"
   },
 
   "nx ny from dir": {
