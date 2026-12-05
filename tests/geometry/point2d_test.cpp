@@ -1,5 +1,6 @@
 #include <Library/io/io.hpp>
 #include <Library/geometry/point2d.hpp>
+#include <Library/io/debug.hpp>
 
 #if __has_include(<boost/unordered_set.hpp>) && __has_include(<boost/unordered_map.hpp>)
 #include <boost/unordered_set.hpp>
@@ -90,6 +91,88 @@ void basic_operations() {
   show(input);
   cout.rdbuf(original_buf);
   check(shown.str() == "-3 4\n", "show");
+}
+
+string capture_debug(auto emit) {
+  ostringstream output;
+  auto* original = cerr.rdbuf(output.rdbuf());
+  emit();
+  cerr.rdbuf(original);
+  return output.str();
+}
+
+void debug_output() {
+  const point2d p(-3, 4), q(5, -2), origin, extreme(lo, hi);
+  static_assert(same_as<decltype(p.debug_view()), pair<ll,ll>>);
+  check(origin.debug_view() == pair{0LL, 0LL}, "debug_view of origin");
+  check(p.debug_view() == pair{-3LL, 4LL} && q.debug_view() == pair{5LL, -2LL}, "debug_view of const points");
+  check(extreme.debug_view() == pair{lo, hi}, "debug_view at limits");
+
+  const string points = capture_debug([&] {
+    debug(p);
+    dbg(p);
+    dbg(p+q);
+    debug(origin);
+    debug(extreme);
+  });
+#ifdef LOCAL
+  check(points == "(-3, 4)\n[p] = (-3, 4)\n[p+q] = (2, 2)\n(0, 0)\n"
+                  "(-9223372036854775808, 9223372036854775807)\n", "point debug output");
+
+  const auto expect_debug = [](string_view label, auto emit, string_view expected,
+                               string_view reversed = {}) {
+    const string actual = capture_debug(emit);
+    if (actual != expected && (reversed.empty() || actual != reversed)) {
+      cerr << "point2d: unexpected debug output " << quoted(actual) << '\n';
+      check(false, label);
+    }
+  };
+  expect_debug("ordered containers", [&] {
+    const vector<point2d> v{origin, p};
+    const set<point2d> st{origin, p};
+    const map<point2d, point2d> mp{{p, origin}, {origin, p}};
+    debug(v);
+    dbg(v);
+    debug(st);
+    dbg(st);
+    debug(mp);
+    dbg(mp);
+  }, "(0, 0) (-3, 4) \n[v] = [(0, 0), (-3, 4)]\n"
+     "(-3, 4) (0, 0) \n[st] = [(-3, 4), (0, 0)]\n"
+     "((-3, 4),(0, 0)) ((0, 0),(-3, 4)) \n[mp] = [((-3, 4), (0, 0)), ((0, 0), (-3, 4))]\n");
+
+  const unordered_set<point2d> st{p, origin};
+  const unordered_map<point2d, ll> mp{{p, 7}, {origin, 9}};
+  expect_debug("debug standard unordered_set", [&] { debug(st); },
+               "(-3, 4) (0, 0) \n", "(0, 0) (-3, 4) \n");
+  expect_debug("dbg standard unordered_set", [&] { dbg(st); },
+               "[st] = [(-3, 4), (0, 0)]\n", "[st] = [(0, 0), (-3, 4)]\n");
+  expect_debug("debug standard unordered_map", [&] { debug(mp); },
+               "((-3, 4),7) ((0, 0),9) \n", "((0, 0),9) ((-3, 4),7) \n");
+  expect_debug("dbg standard unordered_map", [&] { dbg(mp); },
+               "[mp] = [((-3, 4), 7), ((0, 0), 9)]\n", "[mp] = [((0, 0), 9), ((-3, 4), 7)]\n");
+
+#if POINT2D_TEST_BOOST_HASH
+  const boost::unordered_set<point2d> bst{p, origin};
+  const boost::unordered_map<point2d, ll> bmp{{p, 7}, {origin, 9}};
+  expect_debug("debug Boost unordered_set", [&] { debug(bst); },
+               "[(-3, 4), (0, 0)]\n", "[(0, 0), (-3, 4)]\n");
+  expect_debug("dbg Boost unordered_set", [&] { dbg(bst); },
+               "[bst] = [(-3, 4), (0, 0)]\n", "[bst] = [(0, 0), (-3, 4)]\n");
+  expect_debug("debug Boost unordered_map", [&] { debug(bmp); },
+               "[((-3, 4), 7), ((0, 0), 9)]\n", "[((0, 0), 9), ((-3, 4), 7)]\n");
+  expect_debug("dbg Boost unordered_map", [&] { dbg(bmp); },
+               "[bmp] = [((-3, 4), 7), ((0, 0), 9)]\n", "[bmp] = [((0, 0), 9), ((-3, 4), 7)]\n");
+#endif
+#else
+  check(points.empty(), "non-LOCAL debug output is empty");
+  int evaluations = 0;
+  const string output = capture_debug([&] {
+    debug(++evaluations);
+    dbg(++evaluations);
+  });
+  check(output.empty() && evaluations == 0, "non-LOCAL debug arguments are not evaluated");
+#endif
 }
 
 void geometry_and_rotation() {
@@ -398,6 +481,7 @@ void overflow_assertions() {
 
 int main() {
   basic_operations();
+  debug_output();
   geometry_and_rotation();
   boundaries();
   hashing();

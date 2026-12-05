@@ -95,6 +95,10 @@ struct Point2D {
   }
 
   auto operator<=>(const Point2D&) const = default;
+
+  pair<ll,ll> debug_view() const {
+    return {x,y};
+  }
 };
 
 using point2d=Point2D;
