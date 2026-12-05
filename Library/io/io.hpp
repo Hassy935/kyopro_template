@@ -29,7 +29,7 @@ istream& operator>>(istream& is, pair<T,U>& p){
 
 template<class T, class U>
 ostream& operator<<(ostream& os, const pair<T,U>& p){
-  return os << "(" << p.first << ", " << p.second << ")";
+  return os << p.first << ' ' << p.second;
 }
 
 inline void yes(){cout << "Yes\n";}
@@ -46,16 +46,34 @@ inline void coutld(int n){
   cerr << fixed << setprecision(n);
 }
 
-inline void coutvl(const vl& A){
+template<class V>
+void coutvc(const V& A, bool with_size=false){
   ll N=ssize(A);
-  rep(i,N) cout << A[i] << (i<N-1?' ':'\n');
-  if(A.empty()) cout << '\n';
+  if(with_size) cout << N << '\n';
+  if(N==0&&with_size) return;
+
+  forr(x,A){
+    cout << x;
+    if(--N>0) cout << ' ';
+  }
+  cout << '\n';
+}
+
+template<class V>
+void coutvc_v(const V& A, bool with_size=false){
+  ll N=ssize(A);
+  if(with_size) cout << N << '\n';
+
+  forr(x,A) cout << x << '\n';
+  if(N==0&&!with_size) cout << '\n';
+}
+
+inline void coutvl(const vl& A){
+  coutvc(A);
 }
 
 inline void coutvl_v(const vl& A){
-  ll N=ssize(A);
-  rep(i,N) cout << A[i] << '\n';
-  if(A.empty()) cout << '\n';
+  coutvc_v(A);
 }
 
 template<class V, class... Vs>

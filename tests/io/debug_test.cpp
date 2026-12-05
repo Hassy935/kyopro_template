@@ -221,6 +221,14 @@ void recursive(){
   });
 }
 
+void pair_output(){
+  expect_object("pair output",pair{1LL,-2LL},"(1, -2)","(1, -2)");
+  const vector<pair<ll,ll>> pairs{{1,-2},{3,4}};
+  expect_object("vector of pairs",pairs,"(1, -2) (3, 4) ","[(1, -2), (3, 4)]");
+  expect_object("array of pairs",array{pair{1,2},pair{3,4}},
+                "[(1, 2), (3, 4)]","[(1, 2), (3, 4)]");
+}
+
 void views_and_structures(){
   expect("debug_view results","(3, 5)\nitem:9 \n[10, 30]\nview\nfirst\n"
       "[nested] = ([(3, 5)], [10, 30])\n",[]{
@@ -555,6 +563,7 @@ int main(){
   debug_test::span_output();
   debug_test::legacy();
   debug_test::recursive();
+  debug_test::pair_output();
   debug_test::views_and_structures();
   debug_test::adl_regression();
   debug_test::ordered_ranges();
