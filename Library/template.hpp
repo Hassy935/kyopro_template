@@ -18,6 +18,7 @@
 #include <Library/geometry/point2d.hpp>
 #include <Library/geometry/point2d_ld.hpp>
 #include <Library/geometry/point3d.hpp>
+#include <Library/geometry/point3d_ld.hpp>
 
 #include <Library/graph/bfs.hpp>
 #include <Library/graph/bfs01.hpp>
