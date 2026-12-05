@@ -16,6 +16,7 @@
 #include <Library/data_structure/union_find.hpp>
 
 #include <Library/geometry/point2d.hpp>
+#include <Library/geometry/point2d_ld.hpp>
 #include <Library/geometry/point3d.hpp>
 
 #include <Library/graph/bfs.hpp>
