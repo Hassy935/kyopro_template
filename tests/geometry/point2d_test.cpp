@@ -40,6 +40,7 @@ void check(bool ok, string_view label) {
 
 void basic_operations() {
   static_assert(same_as<point2d, Point2D>);
+  static_assert(std::is_same_v<p2d,Point2D>);
   static_assert(same_as<decltype(Point2D::x), ll> && same_as<decltype(Point2D::y), ll>);
   static_assert(three_way_comparable<Point2D, strong_ordering>);
 

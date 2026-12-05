@@ -102,6 +102,7 @@ struct Point2D {
 };
 
 using point2d=Point2D;
+using p2d=Point2D;
 
 inline Point2D operator*(ll k, const Point2D& p) {
   return p * k;
