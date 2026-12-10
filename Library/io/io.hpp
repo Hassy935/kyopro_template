@@ -47,7 +47,7 @@ inline void coutld(int n){
 }
 
 template<class V>
-void coutvc(const V& A, bool with_size=false){
+void coutct(const V& A, bool with_size=false){
   ll N=ssize(A);
   if(with_size) cout << N << '\n';
   if(N==0&&with_size) return;
@@ -60,7 +60,7 @@ void coutvc(const V& A, bool with_size=false){
 }
 
 template<class V>
-void coutvc_v(const V& A, bool with_size=false){
+void coutct_v(const V& A, bool with_size=false){
   ll N=ssize(A);
   if(with_size) cout << N << '\n';
 
@@ -69,11 +69,11 @@ void coutvc_v(const V& A, bool with_size=false){
 }
 
 inline void coutvl(const vl& A){
-  coutvc(A);
+  coutct(A);
 }
 
 inline void coutvl_v(const vl& A){
-  coutvc_v(A);
+  coutct_v(A);
 }
 
 template<class V, class... Vs>

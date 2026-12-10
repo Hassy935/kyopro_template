@@ -1,4 +1,5 @@
 #include <Library/io/io.hpp>
+#include <Library/data_structure/indexed_set.hpp>
 
 namespace {
 
@@ -53,13 +54,15 @@ template<class V>
 void expect_container(const string& label, const V& values,
                       string_view horizontal, string_view vertical,
                       string_view sized_horizontal, string_view sized_vertical){
-  expect_output(label+" / coutvc", horizontal, [&]{ coutvc(values); });
-  expect_output(label+" / coutvc_v", vertical, [&]{ coutvc_v(values,false); });
-  expect_output(label+" / coutvc with size", sized_horizontal, [&]{ coutvc(values,true); });
-  expect_output(label+" / coutvc_v with size", sized_vertical, [&]{ coutvc_v(values,true); });
+  expect_output(label+" / coutct without size", horizontal, [&]{ coutct(values,false); });
+  expect_output(label+" / coutct_v without size", vertical, [&]{ coutct_v(values,false); });
+  expect_output(label+" / coutct with size", sized_horizontal, [&]{ coutct(values,true); });
+  expect_output(label+" / coutct_v with size", sized_vertical, [&]{ coutct_v(values,true); });
 }
 
 void container_output(){
+  expect_output("coutct default", "-3 0 2\n", []{ coutct(vl{-3,0,2}); });
+  expect_output("coutct_v default", "-3\n0\n2\n", []{ coutct_v(vl{-3,0,2}); });
   expect_container("vector<ll>", vl{-3,0,2}, "-3 0 2\n", "-3\n0\n2\n",
                    "3\n-3 0 2\n", "3\n-3\n0\n2\n");
   expect_container("vector<string>", vstr{"red blue","green"}, "red blue green\n",
@@ -85,6 +88,23 @@ void container_output(){
   expect_output("coutvl_v", "-3\n0\n2\n", []{ coutvl_v(vl{-3,0,2}); });
   expect_output("empty coutvl", "\n", []{ coutvl(vl{}); });
   expect_output("empty coutvl_v", "\n", []{ coutvl_v(vl{}); });
+}
+
+void indexed_container_output(){
+  const vector values{4,-1,2,4};
+  expect_container("IndexedSet", IndexedSet<int>{values}, "-1 2 4\n", "-1\n2\n4\n",
+                   "3\n-1 2 4\n", "3\n-1\n2\n4\n");
+  expect_container("IndexedMultiset", IndexedMultiset<int>{values}, "-1 2 4 4\n", "-1\n2\n4\n4\n",
+                   "4\n-1 2 4 4\n", "4\n-1\n2\n4\n4\n");
+  expect_container("IndexedSet with greater", IndexedSet<int,greater<int>>{values}, "4 2 -1\n", "4\n2\n-1\n",
+                   "3\n4 2 -1\n", "3\n4\n2\n-1\n");
+  expect_container("IndexedMultiset with greater", IndexedMultiset<int,greater<int>>{values},
+                   "4 4 2 -1\n", "4\n4\n2\n-1\n", "4\n4 4 2 -1\n", "4\n4\n4\n2\n-1\n");
+  const IndexedSet<pair<int,int>> pairs(vector{pair{2,0},pair{1,9},pair{1,-2},pair{1,9}});
+  expect_container("IndexedSet of pairs", pairs, "1 -2 1 9 2 0\n", "1 -2\n1 9\n2 0\n",
+                   "3\n1 -2 1 9 2 0\n", "3\n1 -2\n1 9\n2 0\n");
+  expect_container("empty IndexedSet", IndexedSet<int>{}, "\n", "\n", "0\n", "0\n");
+  expect_container("empty IndexedMultiset", IndexedMultiset<int>{}, "\n", "\n", "0\n", "0\n");
 }
 
 void pair_output(){
@@ -136,6 +156,7 @@ int main(){
         last==pair{vl{7},8LL}, "chained input values");
   stream_failures();
   container_output();
+  indexed_container_output();
   pair_output();
   cout << "io: all checks passed\n";
 }
