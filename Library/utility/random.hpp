@@ -136,4 +136,5 @@ public:
   }
 };
 
-using randgen = RandomGenerator;
+using random_generator = RandomGenerator;
+using rand_gen = RandomGenerator;

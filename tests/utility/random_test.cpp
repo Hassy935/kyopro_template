@@ -340,7 +340,8 @@ void containers_and_mixed_replay() {
 }
 
 void standard_interoperation() {
-  static_assert(std::same_as<randgen, RandomGenerator>);
+  static_assert(std::same_as<random_generator, RandomGenerator>);
+  static_assert(std::same_as<rand_gen, RandomGenerator>);
   static_assert(std::same_as<RandomGenerator::result_type, ull>);
   static_assert(std::uniform_random_bit_generator<RandomGenerator>);
   static_assert(RandomGenerator::min() == 0 && RandomGenerator::max() == UMAX);
@@ -348,7 +349,8 @@ void standard_interoperation() {
   static_assert(std::same_as<decltype(&RandomGenerator::set_seed), void (RandomGenerator::*)(ull)>);
   static_assert(sizeof(RandomGenerator) == 2 * sizeof(ull));
 
-  randgen rng(SEED), replay(SEED);
+  random_generator rng(SEED);
+  rand_gen replay(SEED);
   const std::array original{1, 3, 5, 7, 9};
   auto a = original, b = original;
   std::shuffle(a.begin(), a.end(), rng);
