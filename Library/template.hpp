@@ -48,6 +48,7 @@
 
 #include <Library/sequence/prefix_suffix.hpp>
 #include <Library/sequence/rle.hpp>
+#include <Library/sequence/unique_erase.hpp>
 #include <Library/sequence/vector_operation.hpp>
 
 #include <Library/string/rolling_hash.hpp>

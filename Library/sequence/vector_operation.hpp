@@ -1,5 +1,6 @@
 #pragma once
 #include <Library/core/common_setting.hpp>
+#include <Library/sequence/unique_erase.hpp>
 
 inline ll sumvl(const vl& A){
   return accumulate(nall(A),0LL);
@@ -13,12 +14,6 @@ inline ll maxvl(const vl& A){
 inline ll minvl(const vl& A){
   assert(!A.empty());
   return *min_element(nall(A));
-}
-
-// vectorがsort済みであることが必要．
-template<class T>
-void unique_erase(vector<T>& A){
-  A.erase(unique(nall(A)),A.end());
 }
 
 // vl
