@@ -400,6 +400,223 @@ void run(ll n){
   benchmark(n,{"ascending",Kind::ascending,shuffled});
 }
 
+// 順序統計・一括操作・型サイズの比較用．入力と参照結果は計測区間外で生成する．
+template<class T>
+T ranked_value(ll id){
+  ll x=key(id);
+  if constexpr(std::is_same_v<T,ll>) return x;
+  else if constexpr(std::is_same_v<T,pair<ll,ll>>) return {x,id};
+  else if constexpr(std::is_same_v<T,tuple<ll,ll,ll>>) return {x,id,-id};
+  else return {x,std::to_string(id)+std::string(64,'x')};
+}
+
+template<class T>
+ll ranked_key(const T& x){
+  if constexpr(std::is_same_v<T,ll>) return x;
+  else return std::get<0>(x);
+}
+
+template<class Set>
+ll ranked_erase(Set& st,const typename Set::const_iterator::value_type& x){
+  if constexpr(requires { st.erase_one(x); }) return st.erase_one(x);
+  else return st.erase(x);
+}
+
+// 改修前の比較では，同じ公開操作の組合せで新 API 相当の処理を行う．
+template<class Set,class Pred>
+ll ranked_filter(Set& st,Pred pred){
+  if constexpr(requires { st.erase_if(pred); }) return st.erase_if(pred);
+  else{
+    using T=typename Set::const_iterator::value_type;
+    vc<T> kept;
+    kept.reserve(st.size());
+    for(const auto& x:st) if(!pred(x)) kept.pb(x);
+    ll removed=st.size()-std::ssize(kept);
+    st=Set(std::move(kept));
+    return removed;
+  }
+}
+
+template<class Set>
+void ranked_merge(Set& dst,Set& src){
+  if constexpr(requires { dst.merge(src); }) dst.merge(src);
+  else{
+    using T=typename Set::const_iterator::value_type;
+    vc<T> remaining;
+    for(const auto& x:src) if(!dst.insert(x)) remaining.pb(x);
+    src=Set(std::move(remaining));
+  }
+}
+
+template<class T,bool Multi>
+void ranked_run(ll n,std::string_view type){
+  using Set=IndexedSetBase<T,std::less<T>,Multi>;
+  using Ref=std::conditional_t<Multi,std::multiset<T>,std::set<T>>;
+  constexpr ll q=30'000,pops=2048;
+  std::mt19937_64 rng(seed+n);
+  vc<T> input,probes,inserts,lookup;
+  vl ranks,pop_ranks;
+  input.reserve(n);
+  for(ll i=0;i<n;++i) input.pb(ranked_value<T>(Multi ? i/2 : i));
+  std::shuffle(nall(input),rng);
+  auto sorted=input;
+  std::sort(nall(sorted));
+  for(ll i=0;i<q;++i){
+    probes.pb(ranked_value<T>(rng()%(2*n)));
+    inserts.pb(ranked_value<T>(n+i));
+    ranks.pb(rng()%n);
+    lookup.pb(sorted[ranks.back()]);
+  }
+  for(ll i=0;i<pops;++i) pop_ranks.pb(rng()%(n-i));
+
+  auto fail=[&](std::string_view name){
+    std::cerr << "[FAIL] ranked " << type << ' ' << Multi << ' ' << n << ' ' << name
+              << " seed=" << seed << '\n';
+    std::exit(1);
+  };
+  auto verify=[&](const Set& st,const auto& ref,std::string_view name){
+    if(st.size()!=std::ssize(ref) || !std::equal(st.begin(),st.end(),ref.begin(),ref.end()))
+      fail(name);
+  };
+  auto measure=[&](std::string_view name,ll operations,auto sample){
+    std::array<double,3> readings;
+    for(double& elapsed:readings) elapsed=sample();
+    std::sort(nall(readings));
+    std::cout << "RANKED " << type << ' ' << (Multi ? "multi" : "set") << ' ' << n << ' '
+              << name << ' ' << operations << ' ' << readings[1] << ' '
+              << readings.front() << ' ' << readings.back() << '\n';
+  };
+  for(bool ordered:{false,true}){
+    const auto& values=ordered ? sorted : input;
+    measure(ordered ? "build_sorted" : "build_random",n,[&]{
+      auto start=Clock::now();
+      Set st(values);
+      observe(st);
+      double elapsed=ms(start,Clock::now());
+      verify(st,sorted,"build");
+      return elapsed;
+    });
+  }
+
+  auto query=[&](std::string_view name,ll count,ull expected,auto op){
+    measure(name,count,[&]{
+      Set st(input);
+      auto start=Clock::now();
+      ull result=op(st);
+      observe(result);
+      double elapsed=ms(start,Clock::now());
+      if(result!=expected) fail(name);
+      return elapsed;
+    });
+  };
+  ull contains_sum=0,lo_sum=0,hi_sum=0,index_sum=0,rank_sum=0,scan_sum=0;
+  for(ll i=0;i<q;++i){
+    contains_sum+=std::binary_search(nall(sorted),probes[i]);
+    lo_sum+=std::lower_bound(nall(sorted),probes[i])-sorted.begin();
+    hi_sum+=std::upper_bound(nall(sorted),probes[i])-sorted.begin();
+    index_sum+=ull(ranked_key(sorted[ranks[i]]));
+    rank_sum+=std::lower_bound(nall(sorted),lookup[i])-sorted.begin();
+  }
+  for(const auto& x:sorted) scan_sum+=ull(ranked_key(x));
+  query("contains",q,contains_sum,[&](const Set& st){
+    ull sum=0; for(const auto& x:probes) sum+=st.contains(x); return sum;
+  });
+  query("lower_bound",q,lo_sum,[&](const Set& st){
+    ull sum=0; for(const auto& x:probes) sum+=st.lower_bound(x); return sum;
+  });
+  query("upper_bound",q,hi_sum,[&](const Set& st){
+    ull sum=0; for(const auto& x:probes) sum+=st.upper_bound(x); return sum;
+  });
+  query("index",q,index_sum,[&](const Set& st){
+    ull sum=0; for(ll k:ranks) sum+=ull(ranked_key(st[k])); return sum;
+  });
+  query("rank",q,rank_sum,[&](const Set& st){
+    ull sum=0; for(const auto& x:lookup) sum+=st(x); return sum;
+  });
+  query("scan",n,scan_sum,[&](const Set& st){
+    ull sum=0; for(const auto& x:st) sum+=ull(ranked_key(x)); return sum;
+  });
+
+  auto update=[&](std::string_view name,ll count,const auto& ref,ull expected,auto op){
+    measure(name,count,[&]{
+      Set st(input);
+      auto start=Clock::now();
+      ull result=op(st);
+      observe(st);
+      observe(result);
+      double elapsed=ms(start,Clock::now());
+      if(result!=expected) fail(name);
+      verify(st,ref,name);
+      return elapsed;
+    });
+  };
+  Ref added(nall(input)),erased(nall(input));
+  added.insert(nall(inserts));
+  ull removed=0;
+  for(const auto& x:probes){
+    auto it=erased.find(x);
+    if(it!=erased.end()){ erased.erase(it); ++removed; }
+  }
+  update("insert",q,added,q,[&](Set& st){
+    ull sum=0; for(const auto& x:inserts) sum+=st.insert(x); return sum;
+  });
+  update("erase",q,erased,removed,[&](Set& st){
+    ull sum=0; for(const auto& x:probes) sum+=ranked_erase(st,x); return sum;
+  });
+
+  auto popped=sorted;
+  ull pop_sum=0;
+  for(ll k:pop_ranks){
+    pop_sum+=ull(ranked_key(popped[k]));
+    popped.erase(popped.begin()+k);
+  }
+  update("pop",pops,popped,pop_sum,[&](Set& st){
+    ull sum=0; for(ll k:pop_ranks) sum+=ull(ranked_key(st.pop(k))); return sum;
+  });
+  auto pred=[](const T& x){ return (ranked_key(x)&1)==0; };
+  auto filtered=sorted;
+  auto removed_if=std::erase_if(filtered,pred);
+  update("erase_if",n,filtered,removed_if,[&](Set& st){ return ranked_filter(st,pred); });
+
+  for(ll m:{16LL,n/2}){
+    vc<T> other;
+    for(ll i=0;i<m;++i) other.pb(ranked_value<T>(i%2 ? n+i : i/2));
+    std::shuffle(nall(other),rng);
+    Ref destination(nall(input)),source(nall(other));
+    for(auto it=source.begin();it!=source.end();){
+      if constexpr(Multi){ destination.insert(*it); it=source.erase(it); }
+      else if(destination.insert(*it).second) it=source.erase(it);
+      else ++it;
+    }
+    auto name=m==16 ? "merge_small" : "merge_large";
+    measure(name,m,[&]{
+      Set dst(input),src(other);
+      auto start=Clock::now();
+      ranked_merge(dst,src);
+      observe(dst);
+      observe(src);
+      double elapsed=ms(start,Clock::now());
+      verify(dst,destination,name);
+      verify(src,source,name);
+      return elapsed;
+    });
+  }
+}
+
+void ranked_benchmark(){
+  std::cout << "RANKED type container N operation count median_ms min_ms max_ms\n";
+  for(ll n:{10'000,200'000}){
+    ranked_run<ll,false>(n,"ll");
+    ranked_run<ll,true>(n,"ll");
+    ranked_run<pair<ll,ll>,false>(n,"pair");
+    ranked_run<pair<ll,ll>,true>(n,"pair");
+    ranked_run<tuple<ll,ll,ll>,false>(n,"tuple");
+    ranked_run<tuple<ll,ll,ll>,true>(n,"tuple");
+  }
+  ranked_run<pair<ll,std::string>,false>(10'000,"string_pair");
+  ranked_run<pair<ll,std::string>,true>(10'000,"string_pair");
+}
+
 } // namespace
 
 int main(){
@@ -408,5 +625,6 @@ int main(){
             << "TRIAL N workload phase container trial ms\n"
             << "RESULT N workload phase operations container median_ms min_ms max_ms median_ns/op\n";
   for(ll n:{1'000,10'000,100'000,200'000,1'000'000}) run(n);
+  ranked_benchmark();
   std::cout << "[PASS] All operation results and final sets matched.\n";
 }

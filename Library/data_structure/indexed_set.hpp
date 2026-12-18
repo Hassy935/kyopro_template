@@ -3,6 +3,7 @@
 
 // IndexedSet（平方分割による順序統計付き集合）．
 // Inspired by tatyam's SortedSet.
+// https://github.com/tatyam-prime/SortedSet/tree/main/cpp
 // https://github.com/tatyam-prime/SortedSet/blob/main/SortedSet.py
 // https://qiita.com/tatyam/items/492c70ac4c955c055602
 
@@ -19,10 +20,40 @@ class IndexedSetBase {
 
   [[no_unique_address]] Compare cmp{};
   vvc<T> a;
+  static constexpr bool CACHE_ENDS=is_arithmetic_v<T>;
+  struct NoCache {};
+  [[no_unique_address]] conditional_t<CACHE_ENDS,vc<T>,NoCache> ends;
   ll n=0,base=MIN_BASE,B=initial_B();
 
-  // 比較順にソート済みの配列から構築
-  void build(const vc<T>& v){
+  typename vc<T>::const_reference bucket_back(ll i) const {
+    if constexpr(CACHE_ENDS) return ends[i];
+    else return a[i].back();
+  }
+
+  void refresh(ll i){
+    if constexpr(CACHE_ENDS) ends[i]=a[i].back();
+  }
+
+  void erase_buckets(ll l,ll r){
+    a.erase(a.begin()+l,a.begin()+r);
+    if constexpr(CACHE_ENDS) ends.erase(ends.begin()+l,ends.begin()+r);
+  }
+
+  void append_empty_bucket(){
+    a.eb();
+    if constexpr(CACHE_ENDS) ends.eb();
+  }
+
+  vc<T> take_values(){
+    vc<T> v;
+    v.reserve(n);
+    for(auto& b:a)
+      v.insert(v.end(),std::make_move_iterator(b.begin()),std::make_move_iterator(b.end()));
+    return v;
+  }
+
+  // 比較順にソート済みの配列から構築．
+  void build(vc<T>&& v){
     n=std::ssize(v);
     base=std::max(MIN_BASE,n);
     B=std::ceil(std::sqrt(ld(base)*BUCKET_RATIO));
@@ -31,10 +62,15 @@ class IndexedSetBase {
       ll k=(n+B-1)/B;
       nxt.reserve(k);
       rep(i,k){
-        nxt.eb(v.begin()+n*i/k,v.begin()+n*(i+1)/k);
+        nxt.eb(std::make_move_iterator(v.begin()+n*i/k),
+               std::make_move_iterator(v.begin()+n*(i+1)/k));
       }
     }
     a.swap(nxt);
+    if constexpr(CACHE_ENDS){
+      vc<T>(a.size()).swap(ends);
+      rep(i,std::ssize(a)) refresh(i);
+    }
   }
 
   void adjust(){
@@ -43,42 +79,52 @@ class IndexedSetBase {
       return;
     }
     if(n>2*base || (base>MIN_BASE && n<base/2)){
-      vc<T> v;
-      v.reserve(n);
-      for(const auto& b:a) v.insert(v.end(),b.begin(),b.end());
-      build(v);
+      build(take_values());
     }
   }
 
   // 空集合では呼ばない
   ll locate(const T& x) const {
-    auto it=std::lower_bound(nall(a),x,
-      [&](const vc<T>& b,const T& value){
-        return cmp(b.back(),value);
-      });
-    return std::min<ll>(it-a.begin(),std::ssize(a)-1);
+    ll i;
+    if constexpr(CACHE_ENDS){
+      i=std::lower_bound(nall(ends),x,std::cref(cmp))-ends.begin();
+    }else{
+      i=std::lower_bound(nall(a),x,
+        [&](const vc<T>& b,const T& value){ return cmp(b.back(),value); })-a.begin();
+    }
+    return std::min<ll>(i,std::ssize(a)-1);
   }
 
   void split(ll i){
     auto& b=a[i];
-    if(std::ssize(b)<=2*B) return;
+    if(std::ssize(b)<=2*B){
+      refresh(i);
+      return;
+    }
     ll m=std::ssize(b)/2;
-    vc<T> r(b.begin()+m,b.end());
+    vc<T> r(std::make_move_iterator(b.begin()+m),std::make_move_iterator(b.end()));
     b.erase(b.begin()+m,b.end());
     a.insert(a.begin()+i+1,std::move(r));
+    if constexpr(CACHE_ENDS){
+      refresh(i);
+      ends.insert(ends.begin()+i+1,a[i+1].back());
+    }
   }
 
   void repair(ll i){
     if(a[i].empty()){
-      a.erase(a.begin()+i);
+      erase_buckets(i,i+1);
       return;
     }
-    if(std::ssize(a)==1 || std::ssize(a[i])>=B/2) return;
+    if(std::ssize(a)==1 || std::ssize(a[i])>=B/2){
+      refresh(i);
+      return;
+    }
     if(i==std::ssize(a)-1) i--;
     auto& l=a[i];
     auto& r=a[i+1];
-    l.insert(l.end(),r.begin(),r.end());
-    a.erase(a.begin()+i+1);
+    l.insert(l.end(),std::make_move_iterator(r.begin()),std::make_move_iterator(r.end()));
+    erase_buckets(i+1,i+2);
     split(i);
   }
 
@@ -88,9 +134,12 @@ class IndexedSetBase {
     ll i;
     if(upper){
       // 同値な要素が複数バケットにまたがる場合も飛ばす．
-      auto it=std::upper_bound(nall(a),x,
-        [&](const T& value,const vc<T>& b){ return cmp(value,b.back()); });
-      i=it-a.begin();
+      if constexpr(CACHE_ENDS){
+        i=std::upper_bound(nall(ends),x,std::cref(cmp))-ends.begin();
+      }else{
+        i=std::upper_bound(nall(a),x,
+          [&](const T& value,const vc<T>& b){ return cmp(value,b.back()); })-a.begin();
+      }
     }else i=locate(x);
     if(i==std::ssize(a)) return {i,0};
     const auto& b=a[i];
@@ -117,9 +166,18 @@ class IndexedSetBase {
   // 添字からバケット内の位置を取得．
   pair<ll,ll> index_pos(ll k) const {
     assert(0<=k && k<n && "IndexedSetBase: index out of range");
-    rep(i,std::ssize(a)){
-      if(k<std::ssize(a[i])) return {i,k};
-      k-=std::ssize(a[i]);
+    if(k<n/2){
+      rep(i,std::ssize(a)){
+        if(k<std::ssize(a[i])) return {i,k};
+        k-=std::ssize(a[i]);
+      }
+    }else{
+      k=n-1-k;
+      drep(i,std::ssize(a)){
+        ll m=std::ssize(a[i]);
+        if(k<m) return {i,m-1-k};
+        k-=m;
+      }
     }
     std::abort();
   }
@@ -127,16 +185,24 @@ class IndexedSetBase {
   // 大量挿入後，1つのバケットを複数へ分割．
   void split_many(ll i){
     ll m=std::ssize(a[i]);
-    if(m<=2*B) return;
+    if(m<=2*B){
+      refresh(i);
+      return;
+    }
     ll k=(m+B-1)/B;
     vvc<T> chunks;
     chunks.reserve(k);
     rep(j,k){
-      chunks.eb(a[i].begin()+m*j/k,a[i].begin()+m*(j+1)/k);
+      chunks.eb(std::make_move_iterator(a[i].begin()+m*j/k),
+                std::make_move_iterator(a[i].begin()+m*(j+1)/k));
     }
     a[i]=std::move(chunks[0]);
     a.insert(a.begin()+i+1,std::make_move_iterator(chunks.begin()+1),
              std::make_move_iterator(chunks.end()));
+    if constexpr(CACHE_ENDS){
+      ends.insert(ends.begin()+i+1,k-1,T{});
+      forn(j,i,i+k) refresh(j);
+    }
   }
 
   // [ (i,j), (r,t) ) を削除．終端は {a.size(),0} も可．
@@ -149,11 +215,12 @@ class IndexedSetBase {
       auto& b=a[i];
       b.erase(b.begin()+j,b.end());
       if(r<std::ssize(a)){
-        const auto& tail=a[r];
-        b.insert(b.end(),tail.begin()+t,tail.end());
+        auto& tail=a[r];
+        b.insert(b.end(),std::make_move_iterator(tail.begin()+t),
+                 std::make_move_iterator(tail.end()));
         r++;
       }
-      a.erase(a.begin()+i+1,a.begin()+r);
+      erase_buckets(i+1,r);
     }
     if(std::ssize(a[i])>2*B) split(i);
     else repair(i);
@@ -168,13 +235,13 @@ public:
   explicit IndexedSetBase(vc<T> v,Compare comp=Compare{})
     :cmp(std::move(comp)){
     if constexpr(Multi){
-      std::stable_sort(nall(v),std::cref(cmp));
+      if(!std::is_sorted(nall(v),std::cref(cmp))) std::stable_sort(nall(v),std::cref(cmp));
     }else{
-      std::sort(nall(v),std::cref(cmp));
+      if(!std::is_sorted(nall(v),std::cref(cmp))) std::sort(nall(v),std::cref(cmp));
       v.erase(std::unique(nall(v),
         [&](const T& x,const T& y){ return !cmp(x,y) && !cmp(y,x); }),v.end());
     }
-    build(v);
+    build(std::move(v));
   }
 
   ll size() const { return n; }
@@ -182,6 +249,7 @@ public:
 
   void clear(){
     vvc<T>().swap(a);
+    if constexpr(CACHE_ENDS) vc<T>().swap(ends);
     n=0;
     base=MIN_BASE;
     B=initial_B();
@@ -202,7 +270,7 @@ public:
 
       const auto& b=a[i];
       // 同値要素が1バケット内で完結する場合
-      if(cmp(x,b.back())){
+      if(cmp(x,bucket_back(i))){
         auto it=std::upper_bound(b.begin()+j,b.end(),x,std::cref(cmp));
         return it-(b.begin()+j);
       }
@@ -223,7 +291,7 @@ public:
     if constexpr(Multi){
       auto [i,j]=bound_pos(x,true);
       if(i==std::ssize(a)){
-        if(empty()) a.eb();
+        if(empty()) append_empty_bucket();
         i=std::ssize(a)-1;
         j=std::ssize(a[i]);
       }
@@ -235,6 +303,7 @@ public:
     }
     if(empty()){
       a.pb({x});
+      if constexpr(CACHE_ENDS) ends.pb(x);
       n++;
       return true;
     }
@@ -279,7 +348,7 @@ public:
     if(k==1){ insert(x); return 1; }
     auto [i,j]=bound_pos(x,true);
     if(i==std::ssize(a)){
-      if(empty()) a.eb();
+      if(empty()) append_empty_bucket();
       i=std::ssize(a)-1;
       j=std::ssize(a[i]);
     }
@@ -316,6 +385,59 @@ public:
 
   ll erase_all(const T& x) requires Multi { return erase_many(x,n); }
 
+  // 述語を満たす要素をすべて削除し，削除数を返す．
+  ll erase_if(auto pred){
+    ll old=n;
+    for(auto& b:a){
+      auto it=std::remove_if(nall(b),[&](const T& x){ return pred(x); });
+      n-=b.end()-it;
+      b.erase(it,b.end());
+    }
+    if(n!=old){
+      if(empty()) clear();
+      else build(take_values());
+    }
+    return old-n;
+  }
+
+  // 同じ型の集合から移動する．同値な既存要素を優先する．
+  void merge(IndexedSetBase& src){
+    if(this==&src || src.empty()) return;
+    // 小規模な移動元は個別挿入する．比較順が異なる場合も同じ方法で処理する．
+    if(src.n<=std::max(1LL,n/(B+std::ssize(a))) ||
+       !std::is_sorted(src.begin(),src.end(),std::cref(cmp))){
+      src.erase_if([&](const T& x){ return insert(x); });
+      return;
+    }
+
+    // 移動元が cmp でも整列済みなら線形時間でマージできる．
+    auto left=take_values();
+    vc<T> merged,remaining;
+    merged.reserve(n+src.n);
+    ll i=0;
+    for(auto& b:src.a){
+      for(auto&& x:b){
+        const T& value=x;
+        // 同値な移動先の要素を先に格納する．
+        while(i<std::ssize(left) && !cmp(value,std::as_const(left)[i])){
+          merged.pb(std::move(left[i++]));
+        }
+        if constexpr(!Multi){
+          // 移動元で異なる要素でも，移動先の比較順では同値になり得る．
+          if(!merged.empty() && !cmp(std::as_const(merged).back(),value)){
+            remaining.pb(std::move(x));
+            continue;
+          }
+        }
+        merged.pb(std::move(x));
+      }
+    }
+    merged.insert(merged.end(),std::make_move_iterator(left.begin()+i),
+                  std::make_move_iterator(left.end()));
+    build(std::move(merged));
+    src.build(std::move(remaining));
+  }
+
   // 添字で指定した要素そのものを削除する．
   void erase_at(ll k){
     auto [i,j]=index_pos(k);
@@ -327,7 +449,7 @@ public:
 
   T pop(ll k){
     auto [i,j]=index_pos(k);
-    T x=a[i][j];
+    T x=std::move(a[i][j]);
     a[i].erase(a[i].begin()+j);
     n--;
     repair(i);
@@ -338,8 +460,9 @@ public:
   // 比較順で x より前にある要素数
   ll lower_bound(const T& x) const {
     ll res=0;
-    for(const auto& b:a){
-      if(!cmp(b.back(),x)){
+    rep(i,std::ssize(a)){
+      const auto& b=a[i];
+      if(!cmp(bucket_back(i),x)){
         return res+(std::lower_bound(nall(b),x,std::cref(cmp))-b.begin());
       }
       res+=std::ssize(b);
@@ -350,8 +473,9 @@ public:
   // 比較順で x と同値または前にある要素数
   ll upper_bound(const T& x) const {
     ll res=0;
-    for(const auto& b:a){
-      if(cmp(x,b.back())){
+    rep(i,std::ssize(a)){
+      const auto& b=a[i];
+      if(cmp(x,bucket_back(i))){
         return res+(std::upper_bound(nall(b),x,std::cref(cmp))-b.begin());
       }
       res+=std::ssize(b);
@@ -375,8 +499,9 @@ public:
   // x と同値な要素の添字 (0-indexed)
   ll operator()(const T& x) const {
     ll res=0;
-    for(const auto& b:a){
-      if(cmp(b.back(),x)){
+    rep(i,std::ssize(a)){
+      const auto& b=a[i];
+      if(cmp(bucket_back(i),x)){
         res+=std::ssize(b);
         continue;
       }
@@ -407,7 +532,7 @@ public:
 
   T pop_min(){
     assert(!empty() && "IndexedSetBase::pop_min(): empty set");
-    T x=a.front().front();
+    T x=std::move(a.front().front());
     a.front().erase(a.front().begin());
     n--;
     repair(0);
@@ -418,7 +543,7 @@ public:
   T pop_max(){
     assert(!empty() && "IndexedSetBase::pop_max(): empty set");
     ll i=std::ssize(a)-1;
-    T x=a[i].back();
+    T x=std::move(a[i].back());
     a[i].pop_back();
     n--;
     repair(i);

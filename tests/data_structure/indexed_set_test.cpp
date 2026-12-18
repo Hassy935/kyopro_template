@@ -212,6 +212,10 @@ void equivalent_keys() {
   IndexedMultiset<P,KeyCompare> st(v,cmp);
   std::multiset<P,KeyCompare> ref(v.begin(),v.end(),cmp);
   verify(st,ref,P{1,-1},true);
+  auto sorted_v=v;
+  std::stable_sort(sorted_v.begin(),sorted_v.end(),cmp);
+  IndexedMultiset<P,KeyCompare> sorted(sorted_v,cmp);
+  verify(sorted,ref,P{1,-1},true);
   for(I j=512;j<1024;++j) { P x{1,j}; IDX_CHECK(st.insert(x)); ref.insert(x); }
   IDX_CHECK(st.insert(P{1,2048},128)==128);
   for(I j=0;j<128;++j) ref.insert(P{1,2048});
@@ -270,6 +274,169 @@ void types_and_iterators() {
   IDX_CHECK(copy.pop_min()==std::tuple<I,I,I>{0,9,8});
   IDX_CHECK(tuples.size()==2 && copy.size()==1);
 }
+// 比較関数の内部状態で順序と同値性の両方を変える．
+struct StatefulCompare {
+  int mode;
+  bool operator()(const std::pair<I,I>& a,const std::pair<I,I>& b) const {
+    if(mode==0) return a.first<b.first;
+    if(mode==1) return a.first>b.first;
+    if(mode==2) return a<b;
+    return a.second<b.second;
+  }
+};
+
+template<bool Multi,class T,class Compare>
+void merge_case(const std::vector<T>& a,const std::vector<T>& b,Compare acmp,Compare bcmp) {
+  using C=IndexedSetBase<T,Compare,Multi>;
+  using R=std::conditional_t<Multi,std::multiset<T,Compare>,std::set<T,Compare>>;
+  C dst(a,acmp),src(b,bcmp);
+  // 構築時の set の代表値は実装に依存するため，構築済みの値から参照を作る．
+  R expected(dst.begin(),dst.end(),acmp),remaining(src.begin(),src.end(),bcmp);
+  for(auto it=remaining.begin();it!=remaining.end();){
+    if constexpr(Multi){
+      expected.insert(*it);
+      it=remaining.erase(it);
+    }else if(expected.insert(*it).second) it=remaining.erase(it);
+    else ++it;
+  }
+  dst.merge(src);
+  T probe=a.empty() ? (b.empty() ? T{} : b.front()) : a.front();
+  verify(dst,expected,probe,true);
+  verify(src,remaining,probe,true);
+  dst.merge(dst);
+  src.merge(src);
+  verify(dst,expected,probe,true);
+  verify(src,remaining,probe,true);
+  // 再利用してキャッシュやバケットを確認する．
+  dst.insert(probe); expected.insert(probe);
+  src.insert(probe); remaining.insert(probe);
+  verify(dst,expected,probe,true);
+  verify(src,remaining,probe,true);
+}
+
+template<bool Multi,class T,class Compare,class Generate>
+void filter_and_merge_random(Compare cmp,Generate generate) {
+  using C=IndexedSetBase<T,Compare,Multi>;
+  using R=std::conditional_t<Multi,std::multiset<T,Compare>,std::set<T,Compare>>;
+  C st(cmp);
+  R ref(cmp);
+  for(step=0;step<240;++step){
+    std::vector<T> v;
+    for(I j=0,m=I(rng()%250)+50;j<m;++j) v.push_back(generate());
+    if(step%2==0) std::stable_sort(v.begin(),v.end(),cmp);
+    C src(v,cmp);
+    R remaining(src.begin(),src.end(),cmp);
+    for(auto it=remaining.begin();it!=remaining.end();){
+      if constexpr(Multi){ ref.insert(*it); it=remaining.erase(it); }
+      else if(ref.insert(*it).second) it=remaining.erase(it);
+      else ++it;
+    }
+    st.merge(src);
+    T probe=generate();
+    verify(src,remaining,probe,true);
+    verify(st,ref,probe,true);
+    const I old=st.size();
+    I calls=0;
+    // 比較順の位置だけを基準として削除し，各要素が1回ずつ渡ることも確認する．
+    I divisor=step%5==0 ? 1 : 7;
+    auto ri=ref.begin();
+    auto pred=[&](const T& x){
+      IDX_CHECK(x==*ri);
+      ++ri;
+      return ++calls%divisor==0;
+    };
+    if(step%5==1){
+      IDX_CHECK(st.erase_if([&](const T&){ ++calls; return false; })==0);
+    }else{
+      IDX_CHECK(st.erase_if(pred)==old/divisor);
+      I index=0;
+      for(auto it=ref.begin();it!=ref.end();){
+        if(++index%divisor==0) it=ref.erase(it);
+        else ++it;
+      }
+    }
+    IDX_CHECK(calls==old);
+    verify(st,ref,probe,true);
+    if(!ref.empty()){
+      I k=step%2 ? I(ref.size())-1 : 0;
+      auto it=std::next(ref.begin(),k);
+      IDX_CHECK(st.pop(k)==*it);
+      ref.erase(it);
+    }
+  }
+}
+
+struct ModCompare {
+  I modulus;
+  bool descending;
+  bool operator()(I a,I b) const {
+    return descending ? a%modulus>b%modulus : a%modulus<b%modulus;
+  }
+};
+
+template<bool Multi>
+void new_operations(){
+  using P=std::pair<I,I>;
+  std::vector<P> a,b;
+  for(I i=0;i<512;++i){
+    a.emplace_back(i%13,i);
+    b.emplace_back(i%17,1000+i);
+  }
+  for(int mode=0;mode<4;++mode){
+    merge_case<Multi>(a,b,StatefulCompare{0},StatefulCompare{mode});
+    merge_case<Multi>(a,std::vector<P>{b.front()},StatefulCompare{0},StatefulCompare{mode});
+    merge_case<Multi>(std::vector<P>{},b,StatefulCompare{0},StatefulCompare{mode});
+    merge_case<Multi>(a,std::vector<P>{},StatefulCompare{0},StatefulCompare{mode});
+  }
+  merge_case<Multi>(std::vector<P>{},std::vector<P>{},StatefulCompare{0},StatefulCompare{1});
+  merge_case<Multi>(std::vector<bool>{true,false,true},std::vector<bool>(300,false),
+                    std::less<bool>{},std::less<bool>{});
+  std::vector<I> values(1024);
+  std::iota(values.begin(),values.end(),0);
+  auto reversed=values;
+  std::reverse(reversed.begin(),reversed.end());
+  merge_case<Multi>(values,reversed,ModCompare{31,false},ModCompare{19,true});
+  merge_case<Multi>(values,reversed,ModCompare{31,false},ModCompare{31,false});
+  filter_and_merge_random<Multi,I>(std::greater<I>{},[]{return I(rng()%500);});
+  filter_and_merge_random<Multi,I>(ModCompare{31,true},[]{return I(rng()%500);});
+  filter_and_merge_random<Multi,P>(StatefulCompare{0},[]{return P{I(rng()%30),I(rng())};});
+  using Triple=std::tuple<I,I,I>;
+  filter_and_merge_random<Multi,Triple>(std::less<Triple>{},[]{
+    return Triple{I(rng()%20),I(rng()%5),I(rng()%5)};
+  });
+  filter_and_merge_random<Multi,bool>(std::less<bool>{},[]{return bool(rng()%2);});
+}
+
+void movable_values(){
+  using P=std::pair<I,std::string>;
+  auto cmp=[](const P& a,const P& b){ return a.first<b.first; };
+  IndexedMultiset<P,decltype(cmp)> st(cmp);
+  std::multiset<P,decltype(cmp)> ref(cmp);
+  // 文字列のムーブにより移動元の値が変化する型で各更新経路を検査する．
+  for(I i=0;i<2048;++i){
+    P x{i%11,std::to_string(i)+std::string(64,'x')};
+    st.insert(x); ref.insert(x);
+  }
+  P x{3,std::string(64,'z')};
+  st.insert(x,350);
+  for(I i=0;i<350;++i) ref.insert(x);
+  verify(st,ref,x,true);
+  IDX_CHECK(st.erase_many(x,299)==299);
+  auto it=ref.lower_bound(x);
+  ref.erase(it,std::next(it,299));
+  verify(st,ref,x,true);
+  std::vector<P> source(ref.begin(),ref.end());
+  merge_case<true>(source,source,cmp,cmp);
+  merge_case<false>(source,source,cmp,cmp);
+  while(!ref.empty()){
+    I k=I(rng()%ref.size());
+    auto ri=std::next(ref.begin(),k);
+    IDX_CHECK(st.pop(k)==*ri);
+    ref.erase(ri);
+    if(ref.size()%113==0) verify(st,ref,x,true);
+  }
+}
+
 #undef IDX_CHECK
 } // namespace indexed_set_test
 
@@ -283,5 +450,8 @@ int main() {
   step=-1;
   phase="equivalent keys"; equivalent_keys();
   phase="types and iterators"; types_and_iterators();
+  phase="set filter and merge"; new_operations<false>();
+  phase="multiset filter and merge"; new_operations<true>();
+  phase="movable values"; movable_values();
   std::cout << "IndexedSet / IndexedMultiset: all tests passed (seed=" << seed << ")\n";
 }
