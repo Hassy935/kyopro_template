@@ -4,6 +4,7 @@
 
 #include <Library/core/common_setting.hpp>
 
+#include <Library/data_structure/bucket_list.hpp>
 #include <Library/data_structure/doubling.hpp>
 #include <Library/data_structure/doubling_monoid.hpp>
 #include <Library/data_structure/dual_segment_tree.hpp>
