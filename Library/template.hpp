@@ -13,6 +13,7 @@
 #include <Library/data_structure/indexed_map.hpp>
 #include <Library/data_structure/indexed_set.hpp>
 #include <Library/data_structure/interval_set.hpp>
+#include <Library/data_structure/kth_counter.hpp>
 #include <Library/data_structure/lazy_segment_tree.hpp>
 #include <Library/data_structure/potential_union_find.hpp>
 #include <Library/data_structure/segment_tree.hpp>
