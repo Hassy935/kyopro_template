@@ -26,6 +26,7 @@
 #include <Library/graph/bfs.hpp>
 #include <Library/graph/bfs01.hpp>
 #include <Library/graph/dijkstra.hpp>
+#include <Library/graph/functional_graph.hpp>
 #include <Library/graph/graph_debug.hpp>
 #include <Library/graph/lca.hpp>
 #include <Library/graph/restore_path.hpp>
