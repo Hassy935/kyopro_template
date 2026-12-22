@@ -60,8 +60,8 @@ public:
     return next_[v];
   }
 
-  bool is_cycle(ll v) const {
-    assert(valid(v) && "FunctionalGraph::is_cycle: vertex out of range");
+  bool on_cycle(ll v) const {
+    assert(valid(v) && "FunctionalGraph::on_cycle: vertex out of range");
     return depth_[v]==0;
   }
 

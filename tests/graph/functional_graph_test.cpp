@@ -8,7 +8,7 @@ static_assert(is_same_v<functional_graph,FunctionalGraph>);
 static_assert(is_constructible_v<FunctionalGraph,const vl&>);
 static_assert(is_same_v<decltype(&FunctionalGraph::size),ll (FunctionalGraph::*)() const>);
 static_assert(is_same_v<decltype(&FunctionalGraph::next),ll (FunctionalGraph::*)(ll) const>);
-static_assert(is_same_v<decltype(&FunctionalGraph::is_cycle),bool (FunctionalGraph::*)(ll) const>);
+static_assert(is_same_v<decltype(&FunctionalGraph::on_cycle),bool (FunctionalGraph::*)(ll) const>);
 static_assert(is_same_v<decltype(&FunctionalGraph::cycle_count),ll (FunctionalGraph::*)() const>);
 static_assert(is_same_v<decltype(&FunctionalGraph::cycle_vertex_count),ll (FunctionalGraph::*)() const>);
 static_assert(is_same_v<decltype(&FunctionalGraph::cycle_id),ll (FunctionalGraph::*)(ll) const>);
@@ -51,7 +51,7 @@ void verify_vertex(const FunctionalGraph& G,const vl& A,ll v,
                    ll depth,ll entry,ll length,ll component_size){
   check(G.next(v)==A[v],"next",v);
   check(G.depth(v)==depth,"depth",v);
-  check(G.is_cycle(v)==(depth==0),"is_cycle",v);
+  check(G.on_cycle(v)==(depth==0),"on_cycle",v);
   check(G.cycle_entry(v)==entry,"cycle_entry",v);
   check(G.cycle_size(v)==length,"cycle_size",v);
   check(G.reachable_count(v)==depth+length,"reachable_count",v);
@@ -78,7 +78,7 @@ void verify_structure(const FunctionalGraph& G,const vl& A){
       check(listed_id[v]==-1,"duplicate cycle vertex",id,v);
       listed_id[v]=id;
       check(A[v]==vertices[(i+1)%m],"cycle order",id,v);
-      check(G.is_cycle(v) && G.cycle_id(v)==id,"cycle membership",id,v);
+      check(G.on_cycle(v) && G.cycle_id(v)==id,"cycle membership",id,v);
       ++cycle_vertices;
     }
   }
@@ -98,7 +98,7 @@ void verify_structure(const FunctionalGraph& G,const vl& A){
   }
 
   for(ll v=0;v<n;++v){
-    check(G.is_cycle(v)==(listed_id[v]!=-1),"listed cycle membership",v);
+    check(G.on_cycle(v)==(listed_id[v]!=-1),"listed cycle membership",v);
     check(bool(removed[v])==(listed_id[v]==-1),"removal coverage",v);
     const ll id=G.cycle_id(v),entry=G.cycle_entry(v);
     check(0<=id && id<c,"cycle_id range",v,id);
