@@ -12,7 +12,7 @@ struct SumValue {
   constexpr bool operator==(const SumValue&) const=default;
 };
 
-// 実葉は長さ1，空区間は長さ0．長さの変換・積・和は途中も表現可能なこと．
+// 配列要素に対応する葉の長さは1，空区間の長さは0．長さの変換・積・和は途中も表現可能なこと．
 template<class T,class A>
 struct Sum : A {
   using S=SumValue<T>;

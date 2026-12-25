@@ -14,7 +14,7 @@ class LazySegmentTree {
   decltype(auto) read(size_t k) const { return data_[k]; }
   void update(size_t k){ data_[k]=op(read(2*k),read(2*k+1)); }
 
-  // 実葉の初期化は構築方法ごとに一度だけ行う．
+  // どの構築方法でも，配列要素に対応する葉は一度だけ初期化する．
   struct Storage {};
   LazySegmentTree(ll n,Storage)
       : n_(n),base_(segment_tree_detail::checked_base(n,
