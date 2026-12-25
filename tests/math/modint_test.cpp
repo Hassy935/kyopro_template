@@ -3,7 +3,8 @@
 #include <Library/math/combination.hpp>
 #include <Library/data_structure/fenwick_tree.hpp>
 #include <Library/data_structure/potential_union_find.hpp>
-#include <Library/data_structure/dual_segment_tree_preset.hpp>
+#include <Library/data_structure/dual_segment_tree.hpp>
+#include <Library/math/action.hpp>
 #include <atcoder/modint>
 
 namespace {
@@ -228,7 +229,7 @@ void libraries(){
   uf.merge(0,1,-1);
   uf.merge(1,2,4);
   check(uf.diff(0,2)==3 && uf.try_diff(2,0)==M(-3),"PotentialUnionFind");
-  DualSegmentTreeAdd<M> dual(vc<M>{2,5,7});
+  dual_segtree<ActionAdd<M>> dual(vc<M>{2,5,7});
   dual.apply(0,2,8);
   dual.apply(1,3,-4);
   check(dual.get(0)==10 && dual.get(1)==9 && dual.get(2)==3,"DualSegmentTree");

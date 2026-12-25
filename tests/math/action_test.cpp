@@ -1,8 +1,21 @@
-#include <Library/data_structure/dual_segment_tree_preset.hpp>
-#include <cstdlib>
-#include <iostream>
-#include <random>
-#include <type_traits>
+#include <Library/math/action.hpp>
+#include <Library/data_structure/dual_segment_tree.hpp>
+#include <Library/math/modint.hpp>
+
+template<class A,class Default,class Explicit,class F=ll>
+constexpr bool preset=same_as<A,Default> && same_as<A,Explicit> &&
+    same_as<typename A::S,ll> && same_as<typename A::F,F>;
+static_assert(preset<action_add,ActionAdd<>,ActionAdd<ll>>);
+static_assert(preset<action_update,ActionUpdate<>,ActionUpdate<ll>,optional<ll>>);
+static_assert(preset<action_affine,ActionAffine<>,ActionAffine<ll>,pair<ll,ll>>);
+static_assert(preset<action_chmin,ActionChmin<>,ActionChmin<ll>>);
+static_assert(preset<action_chmax,ActionChmax<>,ActionChmax<ll>>);
+static_assert(action_affine::composition({3,7},{2,3})==pair{6LL,16LL});
+static_assert(action_affine::composition({2,3},{3,7})==pair{6LL,17LL});
+static_assert(action_update::mapping(nullopt,LLONG_MAX)==LLONG_MAX);
+static_assert(action_update::composition(0,LLONG_MIN)==0);
+static_assert(ActionChmin<double>::id()==numeric_limits<double>::infinity());
+static_assert(ActionChmax<double>::id()==-numeric_limits<double>::infinity());
 
 namespace preset_test {
 constexpr ll LO=std::numeric_limits<ll>::lowest();
@@ -16,10 +29,38 @@ void check(bool ok,const char* name,ll n=0,ll q=-1,ll p=-1){
   std::abort();
 }
 
-static_assert(std::is_same_v<dual_segtree_add<>,DualSegmentTreeAdd<ll>>);
-static_assert(std::is_same_v<dual_segtree_update<>,DualSegmentTreeUpdate<ll>>);
-static_assert(std::is_same_v<dual_segtree_chmin<>,DualSegmentTreeChmin<ll>>);
-static_assert(std::is_same_v<dual_segtree_chmax<>,DualSegmentTreeChmax<ll>>);
+template<class A>
+void laws(const char* name,initializer_list<typename A::F> actions){
+  auto id=A::id();
+  for(auto f:actions){
+    check(A::composition(f,id)==f && A::composition(id,f)==f,name);
+    for(auto g:actions){
+      for(ll x:{-2,0,3}){
+        check(A::mapping(id,x)==x,name);
+        check(A::mapping(A::composition(f,g),x)==A::mapping(f,A::mapping(g,x)),name);
+      }
+      for(auto h:actions)
+        check(A::composition(A::composition(f,g),h)==A::composition(f,A::composition(g,h)),name);
+    }
+  }
+}
+
+void affine_random(){
+  using Mint=modint998244353;
+  mt19937_64 rng(SEED);
+  for(ll n:{1,3,8,17,65}){
+    vector<Mint> a(n,2);
+    dual_segtree<ActionAffine<Mint>> seg(a);
+    for(ll q=0;q<1500;++q){
+      ll l=rng()%(n+1),r=rng()%(n+1);
+      if(l>r) swap(l,r);
+      ll scale=rng()%11,shift=rng()%97;
+      seg.apply(l,r,{scale,shift});
+      for(ll p=l;p<r;++p) a[p]=scale*a[p]+shift;
+      for(ll p=0;p<n;++p) check(seg.get(p)==a[p],"affine modint",n,q,p);
+    }
+  }
+}
 
 template<class Seg>
 void verify(const Seg& seg,const std::vector<ll>& a,const char* name,ll q=-1){
@@ -113,20 +154,20 @@ void run(const char* name,Oracle oracle,bool extreme){
 }
 
 void other_types(){
-  dual_segtree_add<int> a(3,2);
+  dual_segtree<ActionAdd<int>> a(3,2);
   a.apply(0,3,-5); check(a.get(2)==-3,"int add");
-  dual_segtree_update<bool> b(3,false);
+  dual_segtree<ActionUpdate<bool>> b(3,false);
   b.apply(0,3,true); b.apply(1,false);
   b.apply(0,3,std::nullopt);
   check(b.get(0) && !b.get(1) && b.get(2),"bool update");
-  dual_segtree_chmin<unsigned> c(3,7);
+  dual_segtree<ActionChmin<unsigned>> c(3,7);
   c.apply(0,3,0); check(c.get(1)==0,"unsigned chmin");
-  dual_segtree_chmax<unsigned> d(3,0);
+  dual_segtree<ActionChmax<unsigned>> d(3,0);
   d.apply(0,3,std::numeric_limits<unsigned>::max());
   check(d.get(0)==std::numeric_limits<unsigned>::max(),"unsigned chmax");
   const double inf=std::numeric_limits<double>::infinity();
-  DualSegmentTreeChmin<double> e(3,inf);
-  DualSegmentTreeChmax<double> f(3,-inf);
+  dual_segtree<ActionChmin<double>> e(3,inf);
+  dual_segtree<ActionChmax<double>> f(3,-inf);
   check(e.get(0)==inf && f.get(0)==-inf,"floating identity");
   e.apply(0,3,-inf); f.apply(0,3,inf);
   check(e.get(1)==-inf && f.get(1)==inf,"floating infinity update");
@@ -135,10 +176,16 @@ void other_types(){
 
 int main(){
   using namespace preset_test;
-  run<DualSegmentTreeAdd<>>("Add",[](ll f,ll x){ return x+f; },false);
-  run<DualSegmentTreeUpdate<>>("Update",[](ll f,ll){ return f; },true);
-  run<DualSegmentTreeChmin<>>("Chmin",[](ll f,ll x){ return x<f?x:f; },true);
-  run<DualSegmentTreeChmax<>>("Chmax",[](ll f,ll x){ return x>f?x:f; },true);
+  laws<action_add>("add laws",{-3,0,7});
+  laws<action_update>("update laws",{nullopt,LO,0,HI});
+  laws<action_chmin>("chmin laws",{LO,-3,0,HI});
+  laws<action_chmax>("chmax laws",{LO,-3,0,HI});
+  laws<action_affine>("affine laws",{{1,0},{0,3},{-1,5},{2,1},{3,7}});
+  affine_random();
+  run<dual_segtree<action_add>>("Add",[](ll f,ll x){ return x+f; },false);
+  run<dual_segtree<action_update>>("Update",[](ll f,ll){ return f; },true);
+  run<dual_segtree<action_chmin>>("Chmin",[](ll f,ll x){ return x<f?x:f; },true);
+  run<dual_segtree<action_chmax>>("Chmax",[](ll f,ll x){ return x>f?x:f; },true);
   other_types();
   std::cout << "All preset tests passed.\n";
 }

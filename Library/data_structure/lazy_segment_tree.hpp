@@ -1,5 +1,6 @@
 #pragma once
 #include <Library/data_structure/segment_tree.hpp>
+#include <Library/math/acted_monoid.hpp>
 
 // mapping(f,x) は f(x)．composition(f,g) は先に g，後に f を適用する．
 template<class S,auto op,auto e,class F,auto mapping,auto composition,auto id>
@@ -12,6 +13,20 @@ class LazySegmentTree {
 
   decltype(auto) read(size_t k) const { return data_[k]; }
   void update(size_t k){ data_[k]=op(read(2*k),read(2*k+1)); }
+
+  // 実葉の初期化は構築方法ごとに一度だけ行う．
+  struct Storage {};
+  LazySegmentTree(ll n,Storage)
+      : n_(n),base_(segment_tree_detail::checked_base(n,
+            std::min(std::vector<S>{}.max_size()/2,std::vector<F>{}.max_size()))),
+        height_(std::countr_zero(base_)),lazy_(base_,id()) {
+    data_.reserve(2*base_);
+  }
+
+  void build(const S& unit){
+    data_.resize(2*base_,unit);
+    for(size_t k=base_-1;k>0;--k) update(k);
+  }
 
   void all_apply(size_t k,const F& f){
     data_[k]=mapping(f,read(k));
@@ -54,17 +69,36 @@ class LazySegmentTree {
     if(first+width<size_t(n_)) collect(2*k+1,first+width,width,next,out);
   }
 
+protected:
+  template<class M>
+  LazySegmentTree(ll n,std::type_identity<M>): LazySegmentTree(n,Storage{}){
+    if constexpr(requires{ M::init(); }){
+      const S unit=e();
+      data_.resize(base_,unit);
+      if(n) data_.resize(base_+n,M::init());
+      build(unit);
+    }else{
+      data_.resize(2*base_,e());
+    }
+  }
+
+  template<class T,class M>
+  LazySegmentTree(const std::vector<T>& v,std::type_identity<M>)
+      : LazySegmentTree(std::ssize(v),Storage{}){
+    const S unit=e();
+    data_.resize(base_,unit);
+    if constexpr(std::same_as<T,S>){
+      data_.insert(data_.end(),v.begin(),v.end());
+    }else{
+      data_.append_range(v | std::views::transform([](const T& x){ return M::lift(x); }));
+    }
+    build(unit);
+  }
+
 public:
   LazySegmentTree(): LazySegmentTree(0) {}
-  explicit LazySegmentTree(ll n)
-      : n_(n),base_(segment_tree_detail::checked_base(n,
-            std::min(std::vector<S>{}.max_size()/2,std::vector<F>{}.max_size()))),
-        height_(std::countr_zero(base_)),data_(2*base_,e()),lazy_(base_,id()) {}
-
-  explicit LazySegmentTree(const std::vector<S>& v): LazySegmentTree(std::ssize(v)){
-    for(size_t i=0;i<v.size();++i) data_[base_+i]=v[i];
-    for(size_t k=base_-1;k>0;--k) update(k);
-  }
+  explicit LazySegmentTree(ll n): LazySegmentTree(n,std::type_identity<void>{}) {}
+  explicit LazySegmentTree(const std::vector<S>& v): LazySegmentTree(v,std::type_identity<void>{}) {}
 
   LazySegmentTree(const LazySegmentTree&)=default;
   LazySegmentTree(LazySegmentTree&& other) noexcept
@@ -171,9 +205,48 @@ public:
   std::vector<S> debug_view() const { return to_vector(); }
 };
 
-template<
-  class S, auto op, auto e,
-  class F, auto mapping, auto composition, auto id
->
-using lazy_segtree =
-  LazySegmentTree<S,op,e,F,mapping,composition,id>;
+namespace lazy_segment_tree_detail {
+
+template<class M>
+using Base=LazySegmentTree<typename M::S,M::op,M::e,typename M::F,
+                           M::mapping,M::composition,M::id>;
+
+// 生の値のオーバーロードは新記法だけに加え，従来の &Tree::set を保つ．
+template<class M>
+class FromMonoid : public Base<M> {
+  template<class T>
+  static constexpr bool can_lift=!std::same_as<T,typename M::S> && requires(const T& x){
+    { M::lift(x) } -> std::convertible_to<typename M::S>;
+  };
+
+public:
+  FromMonoid()=default;
+  explicit FromMonoid(ll n): Base<M>(n,std::type_identity<M>{}) {}
+  explicit FromMonoid(const std::vector<typename M::S>& v): Base<M>(v) {}
+
+  template<class T> requires can_lift<T>
+  explicit FromMonoid(const std::vector<T>& v): Base<M>(v,std::type_identity<M>{}) {}
+
+  using Base<M>::set;
+  template<class T> requires can_lift<T>
+  void set(ll p,const T& x){ Base<M>::set(p,M::lift(x)); }
+};
+
+// 従来の記法からも関数テンプレート引数を推論できるようにする．
+template<size_t> struct Bind;
+
+template<> struct Bind<3> {
+  template<class S,auto op,auto e,class F,auto mapping,auto composition,auto id>
+  using type=LazySegmentTree<S,op,e,F,mapping,composition,id>;
+};
+
+template<> struct Bind<0> {
+  template<class M,std::nullptr_t,std::nullptr_t,class F> requires std::is_void_v<F>
+  using type=FromMonoid<M>;
+};
+
+} // namespace lazy_segment_tree_detail
+
+template<class T,auto op=nullptr,auto e=nullptr,class F=void,auto... Functions>
+using lazy_segtree=typename lazy_segment_tree_detail::Bind<sizeof...(Functions)>::template
+    type<T,op,e,F,Functions...>;

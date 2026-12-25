@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Library/core/common_setting.hpp>
+#include <Library/math/action.hpp>
 
 // composition(f,g)は先にg，後にfを適用する作用を表す．
 // mapping(composition(f,g),x) == mapping(f,mapping(g,x)) を満たすことが必要．
@@ -102,5 +103,22 @@ public:
   }
 };
 
-template<class S, class F, auto mapping, auto composition, auto id>
-using dual_segtree = DualSegmentTree<S, F, mapping, composition, id>;
+namespace dual_segment_tree_detail {
+
+template<size_t> struct Bind;
+
+template<> struct Bind<3> {
+  template<class S,class F,auto mapping,auto composition,auto id>
+  using type=DualSegmentTree<S,F,mapping,composition,id>;
+};
+
+template<> struct Bind<0> {
+  template<class A,class F> requires std::is_void_v<F>
+  using type=DualSegmentTree<typename A::S,typename A::F,A::mapping,A::composition,A::id>;
+};
+
+} // namespace dual_segment_tree_detail
+
+template<class T,class F=void,auto... Functions>
+using dual_segtree=typename dual_segment_tree_detail::Bind<sizeof...(Functions)>::template
+    type<T,F,Functions...>;

@@ -8,7 +8,6 @@
 #include <Library/data_structure/doubling.hpp>
 #include <Library/data_structure/doubling_monoid.hpp>
 #include <Library/data_structure/dual_segment_tree.hpp>
-#include <Library/data_structure/dual_segment_tree_preset.hpp>
 #include <Library/data_structure/fenwick_tree.hpp>
 #include <Library/data_structure/indexed_map.hpp>
 #include <Library/data_structure/indexed_set.hpp>
@@ -37,6 +36,8 @@
 #include <Library/io/debug.hpp>
 #include <Library/io/io.hpp>
 
+#include <Library/math/acted_monoid.hpp>
+#include <Library/math/action.hpp>
 #include <Library/math/base_change.hpp>
 #include <Library/math/bit_operation.hpp>
 #include <Library/math/combination.hpp>

@@ -2,7 +2,8 @@
 #include <Library/data_structure/fenwick_tree.hpp>
 #include <Library/data_structure/potential_union_find.hpp>
 #include <Library/io/debug.hpp>
-#include <Library/data_structure/dual_segment_tree_preset.hpp>
+#include <Library/data_structure/dual_segment_tree.hpp>
+#include <Library/math/action.hpp>
 #include <Library/data_structure/interval_set.hpp>
 #include <atcoder/modint>
 
@@ -400,10 +401,10 @@ void dual_output(){
   seg.apply(1,{1,5});
   check_dual("noncommutative dual after point update",seg,{13,24,13,16},"[13, 24, 13, 16]");
 
-  dual_segtree_add<> add(vl{1,2,3});
-  DualSegmentTreeUpdate<> assign(vl{1,2,3});
-  dual_segtree_chmin<> lower(vl{1,2,3});
-  DualSegmentTreeChmax<> upper(vl{1,2,3});
+  dual_segtree<action_add> add(vl{1,2,3});
+  dual_segtree<action_update> assign(vl{1,2,3});
+  dual_segtree<action_chmin> lower(vl{1,2,3});
+  dual_segtree<action_chmax> upper(vl{1,2,3});
   add.apply(0,2,4);
   assign.apply(1,3,4);
   lower.apply(1,3,0);

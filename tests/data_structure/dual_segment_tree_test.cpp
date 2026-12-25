@@ -19,6 +19,18 @@ ll mapping(F f,ll x){ return (f.a*x+f.b)%MOD; }
 F composition(F f,F g){ return {f.a*g.a%MOD,(f.a*g.b+f.b)%MOD}; }
 F id(){ return {1,0}; }
 using Seg = DualSegmentTree<ll,F,mapping,composition,id>;
+struct Custom {
+  using S=ll;
+  using F=affine_test::F;
+  static constexpr auto mapping=affine_test::mapping;
+  static constexpr auto composition=affine_test::composition;
+  static constexpr auto id=affine_test::id;
+};
+static_assert(same_as<dual_segtree<Custom>,Seg>);
+static_assert(same_as<dual_segtree<ll,F,mapping,composition,id>,Seg>);
+
+template<class S,class Tag,auto map,auto compose,auto identity>
+S read_first(const dual_segtree<S,Tag,map,compose,identity>& t){ return t.get(0); }
 constexpr ull random_seed=20261128;
 
 void verify(const Seg& seg,const vector<ll>& a,ll operation=-1){
@@ -35,11 +47,12 @@ void verify(const Seg& seg,const vector<ll>& a,ll operation=-1){
 }
 
 void pending_order(){
-  Seg seg(8,1);
+  dual_segtree<Custom> seg(8,1);
   seg.apply(0,4,{2,3});
   seg.apply(0,8,{3,7});
   // 子の古い作用の後に，親の新しい作用を適用する．
   verify(seg,{22,22,22,22,10,10,10,10});
+  check(read_first(seg)==22);
   seg.apply(3,3,{0,99});
 
   seg.apply(2,6,{0,4});

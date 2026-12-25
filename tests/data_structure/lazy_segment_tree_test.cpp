@@ -51,6 +51,81 @@ Sum<ll> replace_sum(Assign f,Sum<ll> x){return {f ? *f*x.length : x.value,x.leng
 using AddSum=LazySegmentTree<Sum<ll>,combine<ll>,empty_sum<ll>,ll,add_sum,add,zero>;
 using AclSum=atcoder::lazy_segtree<Sum<ll>,combine<ll>,empty_sum<ll>,ll,add_sum,add,zero>;
 
+template<class S,auto op,auto e,class F,auto map,auto comp,auto id>
+S read_root(const lazy_segtree<S,op,e,F,map,comp,id>& t){ return t.all_prod(); }
+static_assert(same_as<decltype(&AddSum::set),void (AddSum::*)(ll,Sum<ll>)>);
+
+struct Custom {
+  using S=Sum<ll>;
+  using F=ll;
+  static inline int merges=0;
+  static S op(S a,S b){ ++merges; return combine(a,b); }
+  static S e(){ return {0,0}; }
+  static S mapping(F f,S x){ return add_sum(f,x); }
+  static F composition(F f,F g){ return f+g; }
+  static F id(){ return 0; }
+};
+struct WithInit : Custom {
+  static inline int inits=0;
+  static S init(){ ++inits; return {7,1}; }
+};
+struct WithLift : Custom {
+  static inline int lifts=0;
+  static S lift(ll x){ ++lifts; return {x+1,1}; }
+  static S lift(S)=delete;
+};
+
+template<class T>
+concept RawSet=requires(T& tree){ tree.set(0,5LL); };
+static_assert(!RawSet<AddSum> && !RawSet<lazy_segtree<WithInit>>);
+static_assert(!is_constructible_v<lazy_segtree<Custom>,const vl&>);
+static_assert(is_constructible_v<lazy_segtree<WithLift>,const vl&> && RawSet<lazy_segtree<WithLift>>);
+
+void construction(){
+  using M=acted_monoid_add_sum;
+  using Tree=lazy_segtree<M>;
+  static_assert(same_as<decltype(declval<Tree&>().get(0)),M::S>);
+  static_assert(same_as<decltype(declval<Tree&>()[0]),M::S>);
+  static_assert(same_as<decltype(declval<const Tree&>().debug_view()),vector<M::S>>);
+  static_assert(same_as<decltype(declval<const Tree&>().to_vector()),vector<M::S>>);
+  check(read_root(AddSum(5))==Sum<ll>{0,0},"legacy deduction and initial value");
+  lazy_segtree<Custom> fallback(5);
+  check(fallback.to_vector()==vector<Sum<ll>>(5,{0,0}) && Custom::merges==0,"no init");
+  lazy_segtree<WithInit> custom(5);
+  check(custom.all_prod()==Sum<ll>{35,5} && Custom::merges==7,"custom init and padding");
+  Custom::merges=WithInit::inits=0;
+  const vector<Sum<ll>> values{{11,2},{9,1},{8,1}};
+  lazy_segtree<WithInit> direct(values);
+  check(WithInit::inits==0 && Custom::merges==3 && direct.to_vector()==values,"direct build once");
+  lazy_segtree<WithLift> lifted(vl{2,3,4}),raw(values),none(1);
+  check(WithLift::lifts==3 && raw.to_vector()==values && none[0]==Custom::e(),"optional lift");
+  lifted.set(0,9);
+  lifted.set(1,Sum<ll>{6,2});
+  check(WithLift::lifts==4 && lifted.all_prod()==Sum<ll>{21,4},"raw and direct set");
+
+  for(int size:{0,1,2,3,5,8,17,129}){
+    n=size;
+    Tree t(n);
+    check(t.all_prod()==M::S{0,n},"initial sum length");
+    t.apply(0,n,3);
+    check(t.all_prod()==M::S{3LL*n,n} && t.prod(0,n)==M::S{3LL*n,n},"add after construction");
+    auto pred=[](M::S x){ return x.sum<=7; };
+    check(t.max_right(0,pred)==min(n,2) && t.min_left(n,pred)==max(0,n-2),"preset search");
+    check(t.to_vector()==vector<M::S>(n,{3,1}),"padding excluded");
+  }
+  Tree t(vl{1,2,3,4});
+  t.apply(0,4,3);
+  t.set(2,10);
+  check(t.prod(0,4)==M::S{26,4},"sample");
+  t.set(1,{42,1});
+  check(t[1]==M::S{42,1},"explicit leaf");
+  const vector<M::S> leaves{{3,2},{4,1}};
+  check(Tree(leaves).all_prod()==M::S{7,3},"exact S input");
+  lazy_segtree<ActedMonoidAddSum<modint>> modular(5);
+  modular.apply(0,5,-1);
+  check(modular.all_prod().sum==-5 && modular.all_prod().len==5,"dynamic modular length");
+}
+
 template<class Tree,class Acl,class S,class F,class Op,class Map,class E>
 void random_operations(vector<S> a,vector<F> actions,Op op,Map map,E e){
   Tree tree(a);
@@ -292,6 +367,7 @@ bool invalid(string_view mode){
 int main(int argc,char** argv){
   if(argc==2) return invalid(argv[1]) ? 0 : 2;
   modint::set_mod(1'000'000'007);
+  construction();
   state(); bool_and_debug(); inversions(); ordered_actions(); search_after_updates();
   affine_tests<modint998244353>(); affine_tests<modint>();
   vector<Sum<ll>> a(73,{1,1});
