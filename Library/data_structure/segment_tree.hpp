@@ -1,5 +1,6 @@
 #pragma once
 #include <Library/core/common_setting.hpp>
+#include <Library/math/monoid.hpp>
 
 namespace segment_tree_detail {
 
@@ -163,5 +164,5 @@ public:
   }
 };
 
-template<class S, auto op, auto e>
-using segtree = SegmentTree<S,op,e>;
+template<class T,auto... Functions>
+using segtree=typename monoid_detail::Bind<sizeof...(Functions)>::template type<SegmentTree,T,Functions...>;

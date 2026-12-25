@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Library/core/common_setting.hpp>
+#include <Library/math/monoid.hpp>
 
 template<class S,auto op,auto e>
 class DoublingMonoid {
@@ -129,5 +130,5 @@ public:
   }
 };
 
-template<class S,auto op,auto e>
-using doubling_monoid=DoublingMonoid<S,op,e>;
+template<class T,auto... Functions>
+using doubling_monoid=typename monoid_detail::Bind<sizeof...(Functions)>::template type<DoublingMonoid,T,Functions...>;

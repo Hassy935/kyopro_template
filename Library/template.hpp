@@ -47,6 +47,7 @@
 #include <Library/math/linear_sieve.hpp>
 #include <Library/math/matrix.hpp>
 #include <Library/math/modint.hpp>
+#include <Library/math/monoid.hpp>
 #include <Library/math/ntt.hpp>
 
 #include <Library/sequence/prefix_suffix.hpp>

@@ -1,4 +1,5 @@
 #include <Library/data_structure/doubling_monoid.hpp>
+#include <Library/math/monoid.hpp>
 
 #ifndef NDEBUG
 #include <sys/resource.h>
@@ -290,6 +291,34 @@ void huge_cases(){
 string concat(const string& a,const string& b){ return a+b; }
 string empty_text(){ return {}; }
 
+struct Join {
+  using S=string;
+  static S op(const S& a,const S& b){ return a+b; }
+  static S e(){ return {}; }
+};
+static_assert(is_same_v<doubling_monoid<Join>,doubling_monoid<string,Join::op,Join::e>>);
+static_assert(is_same_v<doubling_monoid<monoid_sum>,DoublingMonoid<ll,monoid_sum::op,monoid_sum::e>>);
+
+template<class S,auto op,auto e>
+S first_weight(doubling_monoid<S,op,e>& table){ return table.prod(0,1); }
+
+void monoid_cases(){
+  const vl A{2,0,1};
+  doubling_monoid<Join> text(A,{"a","b","c"});
+  check(text.prod(0,0).empty() && text.prod(0,5)=="acbac","custom ordered monoid");
+  doubling_monoid<MonoidSum<int>> sum(A,{1,2,3},4);
+  check(first_weight(sum)==1,"alias deduction");
+  check(sum.jump_prod(0,5)==pair{1LL,10} &&
+        sum.max_right(0,5,[](int x){ return x<=6; })==3,"integer sum");
+  using Entry=pair<ll,ll>;
+  const vector<Entry> weights{{4,0},{4,1},{4,2}};
+  doubling_monoid<monoid_argmin> mn(A,weights);
+  doubling_monoid<monoid_argmax> mx(A,weights);
+  check(mn.prod(2,0)==Entry{0,-1} && mx.prod(2,0)==Entry{0,-1},"empty arg aggregation");
+  check(mn.prod(2,2)==weights[1] && mx.prod(2,2)==weights[1],"smaller index visited later");
+  ++trial;
+}
+
 struct Affine {
   ll a,b;
   Affine()=delete;
@@ -444,6 +473,7 @@ int main(){
   random_cases();
   huge_cases();
   noncommutative_cases();
+  monoid_cases();
   operation_counts();
   assertion_cases();
 }

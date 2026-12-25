@@ -1,6 +1,7 @@
 #include <Library/data_structure/segment_tree.hpp>
 #include <Library/io/debug.hpp>
 #include <Library/math/modint.hpp>
+#include <Library/math/monoid.hpp>
 #include <atcoder/segtree>
 
 namespace {
@@ -73,6 +74,68 @@ void search(){
 string concat(const string& a,const string& b){return a+b;}
 string no_chars(){return {};}
 using Text=SegmentTree<string,concat,no_chars>;
+struct Join {
+  using S=string;
+  static S op(const S& a,const S& b){ return a+b; }
+  static S e(){ return {}; }
+};
+static_assert(is_same_v<segtree<Join>,segtree<string,Join::op,Join::e>>);
+static_assert(is_same_v<segtree<monoid_sum>,SegmentTree<ll,monoid_sum::op,monoid_sum::e>>);
+
+template<class S,auto op,auto e>
+S total(const segtree<S,op,e>& tree){ return tree.all_prod(); }
+
+void monoid_cases(){
+  const segtree<Join> text(vector<string>{"x","ab","c","de"});
+  check(text.prod(1,4)=="abcde" && text.prod(2,2).empty(),"custom monoid");
+  segtree<MonoidSum<int>> sums(3);
+  sums.set(2,5);
+  check(total(sums)==5 && sums.get(0)==0,"integer sum and alias deduction");
+  using Mint=modint998244353;
+  const vector<Mint> a{-1,2,3};
+  const segtree<MonoidSum<Mint>> plus_tree(a);
+  const segtree<MonoidProd<Mint>> times_tree(a);
+  check(plus_tree.all_prod()==4 && times_tree.prod(0,3)==-6 &&
+        times_tree.prod(1,1)==1,"modular presets");
+}
+
+void arg_cases(){
+  using Entry=pair<ll,ll>;
+  static_assert(is_same_v<segtree<monoid_argmin>,segtree<Entry,monoid_argmin::op,monoid_argmin::e>>);
+  const Entry unit{0,-1};
+  vl a{LLONG_MAX,4,LLONG_MIN,4,LLONG_MIN,LLONG_MAX,7};
+  n=int(a.size());
+  segtree<monoid_argmin> mn(n);
+  check(mn.all_prod()==unit && mn.prod(0,n)==unit,"uninitialized argmin");
+  vector<Entry> entries;
+  rep(i,n){
+    mn.set(i,{a[i],i});
+    entries.emplace_back(a[i],i);
+  }
+  segtree<monoid_argmax> mx(entries);
+  auto verify=[&]{
+    for(ll l=0;l<=n;++l) for(ll r=l;r<=n;++r){
+      Entry low=unit,high=unit;
+      if(l<r){
+        ll i=min_element(a.begin()+l,a.begin()+r)-a.begin();
+        ll j=max_element(a.begin()+l,a.begin()+r)-a.begin();
+        low={a[i],i};
+        high={a[j],j};
+      }
+      check(mn.prod(l,r)==low && mx.prod(l,r)==high,"argmin/argmax range");
+    }
+  };
+  step=0;
+  verify();
+  for(auto [p,x]:{Entry{0,4},Entry{2,7},Entry{1,LLONG_MIN},Entry{3,LLONG_MAX}}){
+    ++step;
+    a[p]=x;
+    mn.set(p,{x,p});
+    mx.set(p,{x,p});
+    verify();
+  }
+}
+
 struct Affine {
   ll a,b;
   bool operator==(const Affine&) const=default;
@@ -168,6 +231,7 @@ bool invalid(string_view mode){
 int main(int argc,char** argv){
   if(argc==2) return invalid(argv[1]) ? 0 : 2;
   state(); search(); noncommutative(); debugging();
+  monoid_cases(); arg_cases();
   vl a(67);
   for(auto& x:a) x=ll(rng()%100);
   aggregates<ll,sum,zero>(a);
