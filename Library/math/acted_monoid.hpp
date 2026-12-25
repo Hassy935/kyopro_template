@@ -43,7 +43,11 @@ template<class M,class A>
 struct Extreme : M,A {
   using S=typename M::S;
   using F=typename A::F;
-  static constexpr S init(){ return S{0}; }
+  static constexpr S init(){
+    const S x{0};
+    assert(!(x==M::e()) && "Extreme::init: initial value equals identity");
+    return x;
+  }
   static constexpr S mapping(const F& f,const S& x){
     return x==M::e() ? x : A::mapping(f,x);
   }

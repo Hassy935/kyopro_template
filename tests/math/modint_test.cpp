@@ -195,13 +195,13 @@ void streams(){
         limit_pair==pair<S,S>{numeric_limits<ll>::min(),numeric_limits<ll>::max()},"stream ll limits");
   ostringstream out;
   out<<hex<<showbase<<S(12)<<' '<<p;
-  check(out.str()=="0xc (0x5, 0x6)","stream output flags and pair");
+  check(out.str()=="0xc 0x5 0x6","stream output flags and pair");
   ostringstream actual;
   auto* old_out=cout.rdbuf(actual.rdbuf());
   cout<<S(-1)<<'\n';
   show(S(-1),p);
   cout.rdbuf(old_out);
-  check(actual.str()=="12\n12 (5, 6)\n","show");
+  check(actual.str()=="12\n12 5 6\n","show");
   ostringstream dbg_output;
   auto* old_err=cerr.rdbuf(dbg_output.rdbuf());
   int calls=0;
