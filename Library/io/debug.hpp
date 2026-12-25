@@ -195,6 +195,12 @@ void debug(T&& value){
   debug_detail::write<true>(std::forward<T>(value));
 }
 
+template<class... Ts>
+requires (sizeof...(Ts) >= 2)
+void debug(Ts&&... values){
+  (::debug(std::forward<Ts>(values)), ...);
+}
+
 #define dbg(...) (::std::cerr << "[" << #__VA_ARGS__ << "] = ", ::debug_out(__VA_ARGS__))
 
 #else

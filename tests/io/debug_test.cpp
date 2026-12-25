@@ -175,6 +175,27 @@ void legacy(){
   });
 }
 
+void variadic_output(){
+  expect("two arguments","1\n2\n",[]{ debug(1,2); });
+
+  const vvl rows{{1,2},{},{3}};
+  const MoveOnly item(7);
+  string separate;
+  {
+    Capture capture;
+    debug("begin");
+    debug(rows);
+    debug(vvl{});
+    debug(vl{});
+    debug(item);
+    debug(pair{4,5});
+    separate=capture.result();
+  }
+  expect("multiple arguments match separate calls",separate,[&]{
+    debug("begin",rows,vvl{},vl{},item,pair{4,5});
+  });
+}
+
 void recursive(){
   const auto complex=pair{vector{tuple{1,optional{pair{2,3}}}},optional<int>{}};
   expect("nested","[complex] = ([(1, (2, 3))], nullopt)\n", [&]{ dbg(complex); });
@@ -562,6 +583,7 @@ void span_output(){
 int main(){
   debug_test::span_output();
   debug_test::legacy();
+  debug_test::variadic_output();
   debug_test::recursive();
   debug_test::pair_output();
   debug_test::views_and_structures();
@@ -588,6 +610,7 @@ int main(){
   };
   [[maybe_unused]] View view{calls};
   debug(++calls);
+  debug(++calls, ++calls, ++calls, local_only_variable);
   dbg(++calls, view, local_only_variable);
   dbg(FenwickTree<>(++calls).debug_view());
   [[maybe_unused]] IntervalSet intervals;
