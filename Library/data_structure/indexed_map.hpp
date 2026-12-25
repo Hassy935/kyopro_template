@@ -353,11 +353,11 @@ public:
   }
 
   T& operator[](const Key& x) requires std::default_initializable<T> {
-    auto p=bound_pos(x);
-    if(!matches(p,x)){
-      p=insert_new(p,std::piecewise_construct,std::forward_as_tuple(x),std::tuple<>{});
-    }
-    return entry(p).second;
+    return subscript(x);
+  }
+
+  T& operator[](Key&& x) requires std::default_initializable<T> {
+    return subscript(std::move(x));
   }
 
   T& at(const Key& x){
@@ -402,6 +402,16 @@ public:
   }
 
 private:
+  template<class K>
+  T& subscript(K&& x){
+    auto p=bound_pos(x);
+    if(!matches(p,x)){
+      p=insert_new(p,std::piecewise_construct,
+                   std::forward_as_tuple(std::forward<K>(x)),std::tuple<>{});
+    }
+    return entry(p).second;
+  }
+
   template<bool Assign,class K,class U>
   pair<iterator,bool> insert_value(K&& x,U&& value){
     auto p=bound_pos(x);

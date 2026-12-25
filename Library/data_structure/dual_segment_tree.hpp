@@ -71,7 +71,7 @@ public:
   void set(ll p, S x){
     assert(0 <= p && p < n_);
     push_path(p+size_);
-    data_[p] = x;
+    data_[p] = std::move(x);
   }
 
   void apply(ll p, F f){

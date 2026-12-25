@@ -75,7 +75,7 @@ public:
 
     par[ry]=rx;
     sz[rx]+=sz[ry];
-    diff_weight[ry]=w;
+    diff_weight[ry]=std::move(w);
     cc--;
     return true;
   }

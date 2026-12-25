@@ -20,8 +20,14 @@ void check(bool ok,const char* message){
 
 static_assert(is_same_v<kth_counter<>,KthCounter<>>);
 static_assert(is_same_v<kth_ctr<string>,KthCounter<string>>);
-static_assert(is_same_v<decltype(&KthCounter<>::add),void (KthCounter<>::*)(const ll&,ll)>);
-static_assert(is_same_v<decltype(&KthCounter<>::set),void (KthCounter<>::*)(const ll&,ll)>);
+using LvalueUpdate=void (KthCounter<>::*)(const ll&,ll);
+using RvalueUpdate=void (KthCounter<>::*)(ll&&,ll);
+static_assert(requires {
+  static_cast<LvalueUpdate>(&KthCounter<>::add);
+  static_cast<RvalueUpdate>(&KthCounter<>::add);
+  static_cast<LvalueUpdate>(&KthCounter<>::set);
+  static_cast<RvalueUpdate>(&KthCounter<>::set);
+});
 static_assert(is_same_v<decltype(&KthCounter<>::count),ll (KthCounter<>::*)(const ll&) const>);
 static_assert(is_same_v<decltype(&KthCounter<>::operator[]),ll (KthCounter<>::*)(ll) const>);
 static_assert(is_same_v<decltype(&KthCounter<>::size),ll (KthCounter<>::*)() const>);
@@ -184,12 +190,53 @@ struct Key {
   Key()=delete;
   explicit Key(ll v):value(v){ ++alive; }
   Key(const Key& other):value(other.value){ ++alive; }
+  Key(Key&&)=delete;
   ~Key(){ --alive; }
   Key& operator=(const Key&)=delete;
 };
 struct KeyCompare {
   bool operator()(const Key& a,const Key& b) const { return a.value<b.value; }
 };
+
+// 転送元ごとに計測し，既存要素の再配置を引数の転送に数えない．
+struct Probe {
+  int value;
+  mutable int copies=0;
+  int moves=0;
+  explicit Probe(int x):value(x){}
+  Probe(const Probe& x):value(x.value){ ++x.copies; }
+  Probe(Probe&& x) noexcept:value(x.value){ ++x.moves; }
+  bool operator<(const Probe& x) const { return value/10<x.value/10; }
+};
+
+void update_arguments(){
+  phase="update arguments";
+  KthCounter<Probe> ct;
+  Probe a(20),b(10),same(29),absent(30);
+  ct.add(std::move(a),2);
+  ct.set(std::move(b),3);
+  CHECK(a.copies==0 && a.moves==1 && b.copies==0 && b.moves==1);
+  ct.add(std::move(absent),0);
+  ct.set(std::move(absent),0);
+  CHECK(absent.copies==0 && absent.moves==0);
+  ct.add(std::move(same),1);
+  ct.set(std::move(same),3);
+  CHECK(ct.size()==6 && ct[3].value==20);
+  ct.set(std::move(same),4);
+  ct.add(std::move(same),-4);
+  CHECK(same.copies==0 && same.moves==0 && ct.kinds()==1);
+  ct.set(std::move(absent),5);
+  CHECK(absent.copies==0 && absent.moves==1 && ct[7].value==30);
+  Probe remove(11),reuse(40);
+  ct.set(std::move(remove),0);
+  ct.add(std::move(reuse),1);
+  CHECK(remove.copies==0 && remove.moves==0 && reuse.copies==0 && reuse.moves==1);
+  Probe l(50),r(60);
+  ct.add(l,1);
+  ct.set(r,1);
+  CHECK(l.copies==1 && l.moves==0 && r.copies==1 && r.moves==0);
+  CHECK(ct.size()==8 && ct.kinds()==4 && ct[5].value==40 && ct[7].value==60);
+}
 
 void generic_types(){
   phase="generic types";
@@ -367,6 +414,7 @@ int main(){
   random_test(less<ll>{});
   random_test(greater<ll>{});
   random_test(Direction(true));
+  update_arguments();
   generic_types();
   copy_move();
   large_test();

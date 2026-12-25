@@ -170,7 +170,33 @@ void run(){
 }
 }
 
+namespace move_test {
+struct Value {
+  ll v;
+  static inline int copies=0,moves=0;
+  explicit Value(ll x=0):v(x){}
+  Value(const Value&)=default;
+  Value(Value&&)=default;
+  Value& operator=(const Value& x){ ++copies; v=x.v; return *this; }
+  Value& operator=(Value&& x) noexcept { ++moves; v=x.v; return *this; }
+};
+
+void run(){
+  auto mapping=[](int,Value x){ return x; };
+  auto composition=[](int,int){ return 0; };
+  auto id=[](){ return 0; };
+  DualSegmentTree<Value,int,mapping,composition,id> seg(1);
+  Value x{7};
+  Value::copies=Value::moves=0;
+  seg.set(0,x);
+  check(Value::copies==0 && Value::moves==1 && seg.get(0).v==7);
+  seg.set(0,Value{9});
+  check(Value::copies==0 && Value::moves==2 && seg.get(0).v==9);
+}
+}
+
 int main(){
+  move_test::run();
   affine_test::boundary();
   affine_test::pending_order();
   assignment_test::run();

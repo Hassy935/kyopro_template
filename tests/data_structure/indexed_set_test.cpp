@@ -407,6 +407,40 @@ void new_operations(){
   filter_and_merge_random<Multi,bool>(std::less<bool>{},[]{return bool(rng()%2);});
 }
 
+// 転送元ごとに計測し，既存要素の再配置を引数の転送に数えない．
+struct Probe {
+  int value;
+  mutable int copies=0;
+  int moves=0;
+  explicit Probe(int x):value(x){}
+  Probe(const Probe& x):value(x.value){ ++x.copies; }
+  Probe(Probe&& x) noexcept:value(x.value){ ++x.moves; }
+  Probe& operator=(const Probe& x){ value=x.value; ++x.copies; return *this; }
+  Probe& operator=(Probe&& x) noexcept { value=x.value; ++x.moves; return *this; }
+  bool operator<(const Probe& x) const { return value/10<x.value/10; }
+};
+
+template<bool Multi>
+void insert_arguments(){
+  IndexedSetBase<Probe,std::less<Probe>,Multi> st;
+  for(int i=0;i<256;++i){
+    Probe x(10*i);
+    IDX_CHECK(st.insert(std::move(x)));
+    IDX_CHECK(x.copies==0 && x.moves==1);
+  }
+  for(int i=0;i<256;++i) IDX_CHECK(st[i].value==10*i);
+  Probe equivalent(1275);
+  IDX_CHECK(st.insert(std::move(equivalent))==Multi);
+  IDX_CHECK(equivalent.copies==0 && equivalent.moves==int(Multi));
+  IDX_CHECK(st[127].value==1270);
+  if constexpr(Multi) IDX_CHECK(st[128].value==1275);
+  st.clear();
+  Probe x(30);
+  IDX_CHECK(st.insert(x) && x.copies==1 && x.moves==0);
+  IDX_CHECK(st.insert(Probe(10)) && st[0].value==10);
+}
+
+template<bool Move>
 void movable_values(){
   using P=std::pair<I,std::string>;
   auto cmp=[](const P& a,const P& b){ return a.first<b.first; };
@@ -415,7 +449,9 @@ void movable_values(){
   // 文字列のムーブにより移動元の値が変化する型で各更新経路を検査する．
   for(I i=0;i<2048;++i){
     P x{i%11,std::to_string(i)+std::string(64,'x')};
-    st.insert(x); ref.insert(x);
+    ref.insert(x);
+    if constexpr(Move) st.insert(std::move(x));
+    else st.insert(x);
   }
   P x{3,std::string(64,'z')};
   st.insert(x,350);
@@ -452,6 +488,7 @@ int main() {
   phase="types and iterators"; types_and_iterators();
   phase="set filter and merge"; new_operations<false>();
   phase="multiset filter and merge"; new_operations<true>();
-  phase="movable values"; movable_values();
+  phase="insert arguments"; insert_arguments<false>(); insert_arguments<true>();
+  phase="movable values"; movable_values<false>(); movable_values<true>();
   std::cout << "IndexedSet / IndexedMultiset: all tests passed (seed=" << seed << ")\n";
 }

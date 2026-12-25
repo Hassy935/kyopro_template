@@ -506,6 +506,27 @@ struct TrackedOrder {
   bool operator()(const Tracked& a,const Tracked& b) const { return a.value/10<b.value/10; }
 };
 
+void subscript_arguments(){
+  IndexedMap<Tracked,std::vector<int>,TrackedOrder> mp;
+  Tracked key(21),equivalent(29);
+  Tracked::copies=Tracked::moves=0;
+  mp[std::move(key)].push_back(7);
+  MAP_CHECK(Tracked::copies==0 && Tracked::moves==1);
+  Tracked::copies=Tracked::moves=0;
+  MAP_CHECK(mp[std::move(equivalent)].front()==7);
+  MAP_CHECK(Tracked::copies==0 && Tracked::moves==0 && mp.min().first.value==21);
+
+  mp.clear();
+  mp[equivalent].push_back(2);
+  MAP_CHECK(Tracked::copies==1 && Tracked::moves==0);
+  for(int i=3;i<256;++i){
+    auto& v=mp[Tracked(10*i)];
+    MAP_CHECK(v.empty());
+    v.push_back(i);
+  }
+  for(int i=2;i<256;++i) MAP_CHECK(mp.at(Tracked(10*i)).front()==i);
+}
+
 void duplicate_and_self_assignment(){
   IndexedMap<Tracked,Tracked,TrackedOrder> mp;
   Tracked stored_key(21),stored_value(100);
@@ -703,6 +724,7 @@ int main(){
   phase="random descending"; random_test(std::greater<ll>{});
   phase="split, merge and rebuild"; rebuild_paths();
   phase="equivalent keys, copy and move"; equivalent_keys_and_move();
+  phase="subscript arguments"; subscript_arguments();
   phase="insertion arguments"; insertion_arguments();
   phase="duplicate insertion and self assignment"; duplicate_and_self_assignment();
   phase="move-only keys and values"; move_only_key_and_value();

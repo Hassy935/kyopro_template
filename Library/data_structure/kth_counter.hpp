@@ -12,7 +12,8 @@ class KthCounter {
     optional<T> key;
 
     Node()=default;
-    Node(const T& p,ll x,ull pri):count(x),sum(x),priority(pri),key(p){}
+    template<class U>
+    Node(U&& p,ll x,ull pri):count(x),sum(x),priority(pri),key(std::in_place,std::forward<U>(p)){}
   };
 
   [[no_unique_address]] Compare cmp{};
@@ -22,12 +23,13 @@ class KthCounter {
   RandomGenerator rng{ull(chrono::steady_clock::now().time_since_epoch().count())};
 
   // 添字0は番兵．空きノードの左子添字を空きリストのリンクに使う．
-  uint acquire(const T& p,ll x){
+  template<class U>
+  uint acquire(U&& p,ll x){
     uint i;
     if(free_head){
       i=free_head;
       auto& node=nodes[i];
-      node.key.emplace(p);
+      node.key.emplace(std::forward<U>(p));
       free_head=node.child[0];
       node.count=node.sum=x;
       node.priority=rng();
@@ -37,7 +39,7 @@ class KthCounter {
       assert(nodes.size()<=numeric_limits<uint>::max() &&
              "KthCounter::acquire: node index overflow");
       i=uint(nodes.size());
-      nodes.emplace_back(p,x,rng());
+      nodes.emplace_back(std::forward<U>(p),x,rng());
     }
     ++kinds_;
     return i;
@@ -77,8 +79,8 @@ class KthCounter {
     return r;
   }
 
-  template<bool Set>
-  uint update(uint i,const T& p,ll x){
+  template<bool Set,class U>
+  uint update(uint i,U&& p,ll x){
     if(!i){
       if constexpr(Set){
         if(!x) return 0;
@@ -86,12 +88,13 @@ class KthCounter {
       }else{
         assert(x>0 && "KthCounter::add: negative count");
       }
-      return acquire(p,x);
+      return acquire(std::forward<U>(p),x);
     }
     const auto& comp=std::as_const(cmp);
+    const T& key=p;
     int d;
-    if(comp(p,*nodes[i].key)) d=0;
-    else if(comp(*nodes[i].key,p)) d=1;
+    if(comp(key,*nodes[i].key)) d=0;
+    else if(comp(*nodes[i].key,key)) d=1;
     else{
       ll old=nodes[i].count;
       if constexpr(Set){
@@ -112,11 +115,23 @@ class KthCounter {
     }
 
     // 再帰中の vector の再確保をまたいでノードへの参照を保持しない．
-    uint j=update<Set>(nodes[i].child[d],p,x);
+    uint j=update<Set>(nodes[i].child[d],std::forward<U>(p),x);
     nodes[i].child[d]=j;
     if(j && nodes[j].priority>nodes[i].priority) return rotate(i,d);
     pull(i);
     return i;
+  }
+
+  template<bool Set,class U>
+  void update_count(U&& p,ll x){
+    if constexpr(Set){
+      assert(x>=0 && "KthCounter::set: negative count");
+    }else{
+      if(!x) return;
+      assert(x<=LLONG_MAX-size() && "KthCounter::add: total count overflow");
+    }
+    if constexpr(is_move_constructible_v<T>) root=update<Set>(root,std::forward<U>(p),x);
+    else root=update<Set>(root,std::as_const(p),x);
   }
 
   void reset(){
@@ -162,16 +177,11 @@ public:
     return *this;
   }
 
-  void add(const T& p,ll x){
-    if(!x) return;
-    assert(x<=LLONG_MAX-size() && "KthCounter::add: total count overflow");
-    root=update<false>(root,p,x);
-  }
+  void add(const T& p,ll x){ update_count<false>(p,x); }
+  void add(T&& p,ll x){ update_count<false>(std::move(p),x); }
 
-  void set(const T& p,ll x){
-    assert(x>=0 && "KthCounter::set: negative count");
-    root=update<true>(root,p,x);
-  }
+  void set(const T& p,ll x){ update_count<true>(p,x); }
+  void set(T&& p,ll x){ update_count<true>(std::move(p),x); }
 
   ll count(const T& p) const {
     uint i=root;

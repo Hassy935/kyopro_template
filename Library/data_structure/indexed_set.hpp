@@ -287,7 +287,12 @@ public:
     return {lower_bound(x),upper_bound(x)};
   }
 
-  bool insert(const T& x){
+  bool insert(const T& x){ return insert_impl(x); }
+  bool insert(T&& x){ return insert_impl(std::move(x)); }
+
+private:
+  template<class U>
+  bool insert_impl(U&& x){
     if constexpr(Multi){
       auto [i,j]=bound_pos(x,true);
       if(i==std::ssize(a)){
@@ -295,30 +300,31 @@ public:
         i=std::ssize(a)-1;
         j=std::ssize(a[i]);
       }
-      a[i].insert(a[i].begin()+j,x);
+      a[i].insert(a[i].begin()+j,std::forward<U>(x));
       n++;
       split(i);
       adjust();
       return true;
     }
     if(empty()){
-      a.pb({x});
-      if constexpr(CACHE_ENDS) ends.pb(x);
+      vc<T> b;
+      b.emplace_back(std::forward<U>(x));
+      a.emplace_back(std::move(b));
+      if constexpr(CACHE_ENDS) ends.pb(a.back().back());
       n++;
       return true;
     }
     ll i=locate(x);
     auto& b=a[i];
     auto it=std::lower_bound(nall(b),x,std::cref(cmp));
-    if(it!=b.end() && !cmp(x,*it)) return false;
-    b.insert(it,x);
+    if(it!=b.end() && !cmp(std::as_const(x),*it)) return false;
+    b.insert(it,std::forward<U>(x));
     n++;
     split(i);
     adjust();
     return true;
   }
 
-private:
   bool erase_one_impl(const T& x){
     if(empty()) return false;
     ll i=locate(x);

@@ -165,7 +165,33 @@ void boundary(){
   cout << "Boundary and alias tests passed\n";
 }
 
+namespace move_test {
+struct Value {
+  ll v;
+  static inline int copies=0,moves=0;
+  explicit Value(ll x=0):v(x){}
+  Value(const Value&)=default;
+  Value(Value&&)=default;
+  Value& operator=(const Value& x){ ++copies; v=x.v; return *this; }
+  Value& operator=(Value&& x) noexcept { ++moves; v=x.v; return *this; }
+  friend Value operator+(Value a,Value b){ return Value{a.v+b.v}; }
+  friend Value operator-(Value a,Value b){ return Value{a.v-b.v}; }
+  bool operator==(const Value&) const=default;
+};
+
+void run(){
+  PotentialUnionFind<Value> uf(3);
+  Value x{7};
+  Value::copies=Value::moves=0;
+  // 根同士を併合し，重みの補正と格納だけを数える．
+  if(!uf.merge(0,1,x) || Value::copies!=0 || Value::moves!=2) std::abort();
+  if(!uf.merge(2,0,Value{9}) || Value::copies!=0 || Value::moves!=5) std::abort();
+  if(uf.diff(2,1).v!=16) std::abort();
+}
+}
+
 int main(){
+  move_test::run();
   boundary();
   cout << "ll\n";
   exhaustive<ll>(0); randomized<ll>(0);
