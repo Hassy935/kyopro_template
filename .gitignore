@@ -2,6 +2,7 @@
 !.gitignore
 !README.md
 !template_for_codetest.cpp
+!template_heuristic.cpp
 !/expand.py
 
 # Library
