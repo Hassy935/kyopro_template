@@ -155,7 +155,7 @@ void legacy(){
     debug(unordered_map<int,int>{});
   });
   expect("containers and pair",
-      "3 1 \n1 2 \n1 1 \n5 \n6 6 \n(1,2) (3,4) \n(7,8) \n(2, 3) \n(4, 5)\n",[]{
+      "3 1 \n1 2 \n1 1 \n5 \n6 6 \n(1,2) (3,4) \n(7,8) \n(2,3) \n(4,5)\n",[]{
     debug(deque<int>{3,1});
     debug(set<int>{2,1});
     debug(multiset<int>{1,1});
@@ -166,7 +166,7 @@ void legacy(){
     debug(vector<pair<int,int>>{{2,3}});
     debug(pair{4,5});
   });
-  expect("dbg prefix and separators","[] = \n[x, p, text] = 12, (3, 4), abc\n8, 9\n",[]{
+  expect("dbg prefix and separators","[] = \n[x, p, text] = 12, (3,4), abc\n8, 9\n",[]{
     int x=12;
     pair p{3,4};
     string text="abc";
@@ -199,8 +199,8 @@ void variadic_output(){
 
 void recursive(){
   const auto complex=pair{vector{tuple{1,optional{pair{2,3}}}},optional<int>{}};
-  expect("nested","[complex] = ([(1, (2, 3))], nullopt)\n", [&]{ dbg(complex); });
-  expect("compact","[a, b, t, x] = [1, 2, 3], [[1, 2], [3, 4]], (1, 2, 3), nullopt\n",[]{
+  expect("nested","[complex] = ([(1,(2,3))],nullopt)\n", [&]{ dbg(complex); });
+  expect("compact","[a, b, t, x] = [1, 2, 3], [[1, 2], [3, 4]], (1,2,3), nullopt\n",[]{
     vector a{1,2,3};
     vector b{vector{1,2},vector{3,4}};
     tuple t{1,2,3};
@@ -244,16 +244,21 @@ void recursive(){
 }
 
 void pair_output(){
-  expect_object("pair output",pair{1LL,-2LL},"(1, -2)","(1, -2)");
+  expect_object("map",map<int,int>{{3,4},{1,2}},"(1,2) (3,4) ","[(1,2), (3,4)]");
+  expect_object("unordered map",unordered_map<int,int>{{7,8}},"(7,8) ","[(7,8)]");
+  expect("nested debug_out","((1,2),(3,4)), (1,2,3)\n",[]{
+    debug_out(pair{pair{1,2},pair{3,4}},tuple{1,2,3});
+  });
+  expect_object("pair output",pair{1LL,-2LL},"(1,-2)","(1,-2)");
   const vector<pair<ll,ll>> pairs{{1,-2},{3,4}};
-  expect_object("vector of pairs",pairs,"(1, -2) (3, 4) ","[(1, -2), (3, 4)]");
+  expect_object("vector of pairs",pairs,"(1,-2) (3,4) ","[(1,-2), (3,4)]");
   expect_object("array of pairs",array{pair{1,2},pair{3,4}},
-                "[(1, 2), (3, 4)]","[(1, 2), (3, 4)]");
+                "[(1,2), (3,4)]","[(1,2), (3,4)]");
 }
 
 void views_and_structures(){
-  expect("debug_view results","(3, 5)\nitem:9 \n[10, 30]\nview\nfirst\n"
-      "[nested] = ([(3, 5)], [10, 30])\n",[]{
+  expect("debug_view results","(3,5)\nitem:9 \n[10, 30]\nview\nfirst\n"
+      "[nested] = ([(3,5)],[10, 30])\n",[]{
     ViewRef ref;
     ref.values.emplace_back(9);
     const ViewRange range;
@@ -270,7 +275,7 @@ void views_and_structures(){
     dbg(x);
   });
   expect("ordered structures",
-      "[3, 2, 1]\n[(1, 2), (1, 2), (2, 1)]\n"
+      "[3, 2, 1]\n[(1,2), (1,2), (2,1)]\n"
       "[[-9223372036854775808, 9223372036854775807)]\n[]\n",[]{
     const IndexedSet<int,greater<int>> st(vector{1,3,2});
     const IndexedMultiset<pair<int,int>> ms(vector{pair{1,2},pair{2,1},pair{1,2}});
@@ -285,7 +290,7 @@ void views_and_structures(){
 
 
 void adl_regression(){
-  expect("unrelated write","value \nvalue \nvalue \n(value, 2)\n[value]\n",[]{
+  expect("unrelated write","value \nvalue \nvalue \n(value,2)\n[value]\n",[]{
     const vector<unrelated::Value> items(1);
     debug(items);
     debug(vector{items,items});
@@ -308,7 +313,7 @@ void ordered_ranges(){
   check(bits.size()==3 && bits.count(true)==2,"indexed multiset bool state");
   const IndexedMultiset<tuple<int,int,int>> tuples(vector{tuple{2,1,0},tuple{1,2,3},tuple{1,2,3}});
   expect_object("indexed multiset tuples",tuples,
-      "[(1, 2, 3), (1, 2, 3), (2, 1, 0)]","[(1, 2, 3), (1, 2, 3), (2, 1, 0)]");
+      "[(1,2,3), (1,2,3), (2,1,0)]","[(1,2,3), (1,2,3), (2,1,0)]");
   check(tuples.size()==3 && tuples.count({1,2,3})==2,"indexed multiset tuple state");
 }
 
@@ -356,7 +361,7 @@ void fenwick_output(){
   fw.set(2,7);
   const pair nested{cref(fw).get(),4};
   expect_object("updated fenwick",fw,"[-1, -2, 7]","[-1, -2, 7]");
-  expect("nested fenwick","([-1, -2, 7], 4)\n",[&]{ debug(nested); });
+  expect("nested fenwick","([-1, -2, 7],4)\n",[&]{ debug(nested); });
   check(fw.get(0)==-1 && fw.get(1)==-2 && fw.get(2)==7 && fw.all_sum()==4,"updated fenwick state");
 
   constexpr i128 wide=i128(1)<<80;
@@ -422,10 +427,10 @@ void potential_output(){
 
   PotentialUnionFind<> uf(8);
   expect_object("initial potential DSU",as_const(uf),
-      "(0, 0, [(0, 0)]) (1, 0, [(1, 0)]) (2, 0, [(2, 0)]) (3, 0, [(3, 0)]) "
-      "(4, 0, [(4, 0)]) (5, 0, [(5, 0)]) (6, 0, [(6, 0)]) (7, 0, [(7, 0)]) ",
-      "[(0, 0, [(0, 0)]), (1, 0, [(1, 0)]), (2, 0, [(2, 0)]), (3, 0, [(3, 0)]), "
-      "(4, 0, [(4, 0)]), (5, 0, [(5, 0)]), (6, 0, [(6, 0)]), (7, 0, [(7, 0)])]");
+      "(0,0,[(0,0)]) (1,0,[(1,0)]) (2,0,[(2,0)]) (3,0,[(3,0)]) "
+      "(4,0,[(4,0)]) (5,0,[(5,0)]) (6,0,[(6,0)]) (7,0,[(7,0)]) ",
+      "[(0,0,[(0,0)]), (1,0,[(1,0)]), (2,0,[(2,0)]), (3,0,[(3,0)]), "
+      "(4,0,[(4,0)]), (5,0,[(5,0)]), (6,0,[(6,0)]), (7,0,[(7,0)])]");
   check(uf.comp_cnt()==8 && uf.consistent(),"initial potential DSU state");
   uf.merge(3,4,7);
   uf.merge(2,4,9);
@@ -441,17 +446,17 @@ void potential_output(){
   };
   check_state(uf);
   expect_object("updated potential DSU",uf,
-      "(3, 0, [(0, -16), (1, -12), (2, -2), (3, 0), (4, 7)]) "
-      "(5, 1, [(5, nullopt), (6, nullopt)]) (7, 0, [(7, 0)]) ",
-      "[(3, 0, [(0, -16), (1, -12), (2, -2), (3, 0), (4, 7)]), "
-      "(5, 1, [(5, nullopt), (6, nullopt)]), (7, 0, [(7, 0)])]");
+      "(3,0,[(0,-16), (1,-12), (2,-2), (3,0), (4,7)]) "
+      "(5,1,[(5,nullopt), (6,nullopt)]) (7,0,[(7,0)]) ",
+      "[(3,0,[(0,-16), (1,-12), (2,-2), (3,0), (4,7)]), "
+      "(5,1,[(5,nullopt), (6,nullopt)]), (7,0,[(7,0)])]");
   check_state(uf);
 
   using Mint=atcoder::modint998244353;
   PotentialUnionFind<Mint> modular(2);
   modular.merge(1,0,Mint(-1));
   expect_object("modular potential DSU",modular,
-      "(1, 0, [(0, 998244352), (1, 0)]) ","[(1, 0, [(0, 998244352), (1, 0)])]");
+      "(1,0,[(0,998244352), (1,0)]) ","[(1,0,[(0,998244352), (1,0)])]");
   check(modular.diff(1,0)==Mint(-1),"modular potential DSU state");
 }
 
@@ -546,12 +551,12 @@ void nested_adapters(){
   using Item=tuple<pair<int,int>,optional<int>>;
   const queue<Item> tuples(deque<Item>{{{1,2},nullopt},{{3,4},5}});
   expect_adapter("tuple, pair and optional elements",tuples,
-      "((1, 2), nullopt) ((3, 4), 5) ","[((1, 2), nullopt), ((3, 4), 5)]");
+      "((1,2),nullopt) ((3,4),5) ","[((1,2),nullopt), ((3,4),5)]");
   const queue<stack<int>> nested(deque{stack<int>(deque{1,2}),stack<int>{}});
   expect_adapter("nested adapters",nested,"[2, 1] [] ","[[2, 1], []]");
   const auto combined=pair{vector{nested},IndexedSet<int>(vector{3,1,2})};
   expect_object("adapters nested with IndexedSet",combined,
-      "([[[2, 1], []]], [1, 2, 3])","([[[2, 1], []]], [1, 2, 3])");
+      "([[[2, 1], []]],[1, 2, 3])","([[[2, 1], []]],[1, 2, 3])");
   check(combined.first.front().size()==2 && combined.first.front().front().top()==2 &&
         combined.second.size()==3,"nested object state");
 

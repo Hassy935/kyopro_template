@@ -132,8 +132,8 @@ void debug_output() {
     debug(edge);
   });
 #ifdef LOCAL
-  check(points == "(-3, 4, -2)\n[p] = (-3, 4, -2)\n[p+q] = (2, 2, -1)\n(0, 0, 0)\n"
-                  "(-9223372036854775808, 0, 9223372036854775807)\n", "point debug output");
+  check(points == "(-3,4,-2)\n[p] = (-3,4,-2)\n[p+q] = (2,2,-1)\n(0,0,0)\n"
+                  "(-9223372036854775808,0,9223372036854775807)\n", "point debug output");
 
   const auto expect = [](string_view label, auto emit, string_view first, string_view reversed = {}) {
     const string actual = capture(cerr, emit);
@@ -152,30 +152,30 @@ void debug_output() {
     dbg(s);
     debug(m);
     dbg(m);
-  }, "(0, 0, 0) (-3, 4, -2) \n[v] = [(0, 0, 0), (-3, 4, -2)]\n"
-     "(-3, 4, -2) (0, 0, 0) \n[s] = [(-3, 4, -2), (0, 0, 0)]\n"
-     "((-3, 4, -2),(0, 0, 0)) ((0, 0, 0),(-3, 4, -2)) \n"
-     "[m] = [((-3, 4, -2), (0, 0, 0)), ((0, 0, 0), (-3, 4, -2))]\n");
+  }, "(0,0,0) (-3,4,-2) \n[v] = [(0,0,0), (-3,4,-2)]\n"
+     "(-3,4,-2) (0,0,0) \n[s] = [(-3,4,-2), (0,0,0)]\n"
+     "((-3,4,-2),(0,0,0)) ((0,0,0),(-3,4,-2)) \n"
+     "[m] = [((-3,4,-2),(0,0,0)), ((0,0,0),(-3,4,-2))]\n");
   const unordered_set<p3d> s{p, zero};
   const unordered_map<p3d, ll> m{{p, 7}, {zero, 9}};
-  expect("debug unordered_set", [&] { debug(s); }, "(-3, 4, -2) (0, 0, 0) \n", "(0, 0, 0) (-3, 4, -2) \n");
+  expect("debug unordered_set", [&] { debug(s); }, "(-3,4,-2) (0,0,0) \n", "(0,0,0) (-3,4,-2) \n");
   expect("dbg unordered_set", [&] { dbg(s); },
-         "[s] = [(-3, 4, -2), (0, 0, 0)]\n", "[s] = [(0, 0, 0), (-3, 4, -2)]\n");
+         "[s] = [(-3,4,-2), (0,0,0)]\n", "[s] = [(0,0,0), (-3,4,-2)]\n");
   expect("debug unordered_map", [&] { debug(m); },
-         "((-3, 4, -2),7) ((0, 0, 0),9) \n", "((0, 0, 0),9) ((-3, 4, -2),7) \n");
+         "((-3,4,-2),7) ((0,0,0),9) \n", "((0,0,0),9) ((-3,4,-2),7) \n");
   expect("dbg unordered_map", [&] { dbg(m); },
-         "[m] = [((-3, 4, -2), 7), ((0, 0, 0), 9)]\n", "[m] = [((0, 0, 0), 9), ((-3, 4, -2), 7)]\n");
+         "[m] = [((-3,4,-2),7), ((0,0,0),9)]\n", "[m] = [((0,0,0),9), ((-3,4,-2),7)]\n");
 #if POINT3D_TEST_BOOST_HASH
   const boost::unordered_set<p3d> bs{p, zero};
   const boost::unordered_map<p3d, ll> bm{{p, 7}, {zero, 9}};
   expect("debug Boost unordered_set", [&] { debug(bs); },
-         "[(-3, 4, -2), (0, 0, 0)]\n", "[(0, 0, 0), (-3, 4, -2)]\n");
+         "[(-3,4,-2), (0,0,0)]\n", "[(0,0,0), (-3,4,-2)]\n");
   expect("dbg Boost unordered_set", [&] { dbg(bs); },
-         "[bs] = [(-3, 4, -2), (0, 0, 0)]\n", "[bs] = [(0, 0, 0), (-3, 4, -2)]\n");
+         "[bs] = [(-3,4,-2), (0,0,0)]\n", "[bs] = [(0,0,0), (-3,4,-2)]\n");
   expect("debug Boost unordered_map", [&] { debug(bm); },
-         "[((-3, 4, -2), 7), ((0, 0, 0), 9)]\n", "[((0, 0, 0), 9), ((-3, 4, -2), 7)]\n");
+         "[((-3,4,-2),7), ((0,0,0),9)]\n", "[((0,0,0),9), ((-3,4,-2),7)]\n");
   expect("dbg Boost unordered_map", [&] { dbg(bm); },
-         "[bm] = [((-3, 4, -2), 7), ((0, 0, 0), 9)]\n", "[bm] = [((0, 0, 0), 9), ((-3, 4, -2), 7)]\n");
+         "[bm] = [((-3,4,-2),7), ((0,0,0),9)]\n", "[bm] = [((0,0,0),9), ((-3,4,-2),7)]\n");
 #endif
 #else
   check(points.empty(), "non-LOCAL point debug output");

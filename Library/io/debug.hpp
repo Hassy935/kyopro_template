@@ -6,7 +6,7 @@
 
 namespace debug_detail {
 
-enum class Format { compact, sequence, rows, bytes, mapping, top_adapter, front_adapter };
+enum class Format { compact, sequence, rows, bytes, top_adapter, front_adapter };
 
 template<class T> inline constexpr bool vector_type=false;
 template<class T, class A> inline constexpr bool vector_type<vector<T,A>> = true;
@@ -62,10 +62,10 @@ template<class... Ts>
 constexpr Format debug_format(type_identity<unordered_multiset<Ts...>>){ return Format::sequence; }
 
 template<class... Ts>
-constexpr Format debug_format(type_identity<map<Ts...>>){ return Format::mapping; }
+constexpr Format debug_format(type_identity<map<Ts...>>){ return Format::sequence; }
 
 template<class... Ts>
-constexpr Format debug_format(type_identity<unordered_map<Ts...>>){ return Format::mapping; }
+constexpr Format debug_format(type_identity<unordered_map<Ts...>>){ return Format::sequence; }
 
 inline void write_unsigned(__uint128_t x){
   char digits[39];
@@ -104,15 +104,6 @@ void write(T&& x){
     else cerr << ']';
   }else if constexpr(Lines && format==Format::rows){
     for(auto&& item:std::as_const(x)) ::debug_detail::write<true>(item);
-  }else if constexpr(Lines && format==Format::mapping){
-    for(const auto& [key,value]:std::as_const(x)){
-      cerr << '(';
-      ::debug_detail::write(key);
-      cerr << ',';
-      ::debug_detail::write(value);
-      cerr << ") ";
-    }
-    cerr << '\n';
   }else if constexpr(Lines && (format==Format::sequence || format==Format::bytes)){
     for(auto&& item:std::as_const(x)){
       if constexpr(format==Format::bytes) ::debug_detail::write(int(item));
@@ -139,7 +130,7 @@ void write(T&& x){
       bool first=true;
       std::apply([&](auto&&... items){
         auto emit=[&](auto&& item){
-          if(!exchange(first,false)) cerr << ", ";
+          if(!exchange(first,false)) cerr << ',';
           ::debug_detail::write(std::forward<decltype(item)>(item));
         };
         (emit(std::forward<decltype(items)>(items)),...);
