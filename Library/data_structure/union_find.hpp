@@ -50,6 +50,11 @@ public:
     return x;
   }
 
+  bool is_leader(ll x) const {
+    assert(0<=x && x<size() && "UnionFind::is_leader: index out of range");
+    return parent_or_size[x]<0;
+  }
+
   bool merge(ll x,ll y){
     x=leader(x);
     y=leader(y);

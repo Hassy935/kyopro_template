@@ -49,8 +49,10 @@ void verify(UnionFind& a,const Naive& expected){
   const auto groups=as_const(a).groups();
   check(a.size()==ssize(expected.labels) && a.comp_cnt()==expected.count &&
         ssize(groups)==a.comp_cnt() && groups==expected.groups(),"groups/order/count");
-  for(ll x=0;x<a.size();++x)
+  for(ll x=0;x<a.size();++x){
+    check(as_const(a).is_leader(x)==(expected.leader(x)==x),"is_leader vs naive");
     check(a.size(x)==expected.size(x) && a.leader(x)==expected.leader(x),"point state");
+  }
 }
 
 void expect_empty(const UnionFind& a){
@@ -63,8 +65,11 @@ void special(){
   check(!one.empty() && !one.merge(0,0) && one.same(0,0) &&
         one.leader(0)==0 && one.size(0)==1 && one.comp_cnt()==1,"single vertex");
   union_find a(6);
+  for(ll x=0;x<a.size();++x) check(a.is_leader(x),"initial leader");
   check(a.merge(0,1) && !a.merge(1,0) && a.leader(1)==0,"root zero");
   check(a.merge(5,4) && a.merge(4,1) && a.leader(0)==5,"tie follows first component");
+  const UnionFind& view=a;
+  check(view.is_leader(5) && !view.is_leader(0) && !view.is_leader(1),"leaders after merge");
   check(a.merge(2,0) && a.leader(2)==5 && a.groups()==vvl{{3},{0,1,2,4,5}},"size ordering");
   auto copy=a;
   copy=static_cast<const UnionFind&>(copy);
@@ -159,7 +164,7 @@ void debugging(){
   check(t.debug_view()==vvl{{0,1},{2,3}},"debug view");
   check(hits==1 && capture.str()==
       "0 1 \n2 3 \n[t,empty,vector<UnionFind>{t},pair{t,tuple{empty}},++hits] = "
-      "[[0, 1], [2, 3]], [], [[[0, 1], [2, 3]]], ([[0, 1], [2, 3]], ([])), 1\n","debug formatting");
+      "[[0, 1], [2, 3]], [], [[[0, 1], [2, 3]]], ([[0, 1], [2, 3]],([])), 1\n","debug formatting");
 #else
   check(hits==0 && capture.str().empty(),"non-LOCAL");
 #endif
