@@ -2,6 +2,9 @@
 #include <Library/core/common_setting.hpp>
 #include <Library/io/io.hpp>
 
+// 各ライブラリの debug_view() は，特別な理由がない限り
+// LOCAL 限定とせず，const オブジェクトから呼び出せるようにする．
+// non-LOCAL では debug()・dbg() の引数は評価されない．
 #ifdef LOCAL
 
 namespace debug_detail {

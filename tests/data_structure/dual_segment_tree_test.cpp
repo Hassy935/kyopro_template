@@ -12,6 +12,17 @@ void check(bool ok){
   }
 }
 
+template<class Tree,class S>
+void check_vectors(const Tree& seg,const vector<S>& expected){
+  static_assert(same_as<decltype(seg.to_vector()),vector<S>>);
+  static_assert(same_as<decltype(seg.debug_view()),vector<S>>);
+  auto values=seg.to_vector();
+  check(values==expected);
+  check(seg.debug_view()==values);
+  if(!values.empty()) values.pop_back();
+  check(seg.to_vector()==expected);
+}
+
 namespace affine_test {
 constexpr ll MOD = 998244353;
 struct F { ll a,b; };
@@ -35,6 +46,7 @@ constexpr ull random_seed=20261128;
 
 void verify(const Seg& seg,const vector<ll>& a,ll operation=-1){
   check(seg.size()==ssize(a));
+  check_vectors(seg,a);
   for(ll p=0;p<ssize(a);p++){
     const ll actual=seg.get(p);
     if(actual!=a[p]){
@@ -50,6 +62,8 @@ void pending_order(){
   dual_segtree<Custom> seg(8,1);
   seg.apply(0,4,{2,3});
   seg.apply(0,8,{3,7});
+  auto snapshot=seg.to_vector();
+  snapshot[0]=0;
   // 子の古い作用の後に，親の新しい作用を適用する．
   verify(seg,{22,22,22,22,10,10,10,10});
   check(read_first(seg)==22);
@@ -66,6 +80,7 @@ void boundary(){
   Seg empty;
   check(empty.size()==0);
   empty.apply(0,0,{2,1});
+  verify(empty,{});
   Seg empty2(0,3), empty3(vector<ll>{});
   verify(empty2,{}); verify(empty3,{});
   Seg single(1);
@@ -164,6 +179,7 @@ void run(){
   seg.apply(0,5,nullopt);
   seg.set(3,42);
   vector<ll> a={7,LLONG_MAX,LLONG_MIN,42,LLONG_MIN};
+  check_vectors(seg,a);
   for(ll p=0;p<5;p++) check(seg.get(p)==a[p]);
 }
 }
@@ -179,6 +195,7 @@ void run(){
   seg.set(2,true);
   seg.apply(4,true);
   vector<bool> a={true,false,true,false,false};
+  check_vectors(seg,a);
   for(ll p=0;p<5;p++) check(seg.get(p)==a[p]);
 }
 }

@@ -38,6 +38,18 @@ class DualSegmentTree {
     dforc(h,log_,1) push(k>>h);
   }
 
+  // 祖先からの carry はこの節点の作用より新しいため，後に適用する．
+  void collect(ll k,ll first,ll width,const F& carry,vector<S>& out) const {
+    if(k >= size_){
+      out.push_back(mapping(carry, S(data_[first])));
+      return;
+    }
+    const F next = composition(carry, F(lazy_[k]));
+    width /= 2;
+    collect(2*k, first, width, next, out);
+    if(first+width < n_) collect(2*k+1, first+width, width, next, out);
+  }
+
 public:
   DualSegmentTree() : DualSegmentTree(vector<S>{}) {}
 
@@ -54,11 +66,17 @@ public:
 
   ll size() const { return n_; }
 
-#ifdef LOCAL
-  auto debug_view() const {
-    return views::iota(0LL,size()) | views::transform([this](ll p){ return get(p); });
+  vector<S> to_vector() const {
+    if(n_ == 0) return {};
+    vector<S> out;
+    out.reserve(n_);
+    collect(1, 0, size_, id(), out);
+    return out;
   }
-#endif
+
+  vector<S> debug_view() const {
+    return to_vector();
+  }
 
   S get(ll p) const {
     assert(0 <= p && p < n_);
